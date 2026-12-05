@@ -3,7 +3,7 @@ const C=window.BC_CONFIG,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
-let tab='upcoming';
+let tab='upcoming',view='bookings';
 function pin(){
  $('#app').innerHTML=`<div class="card pinbox"><h2>رمز الدخول</h2><input type="tel" id="pin" placeholder="••••" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px"><button class="btn" id="go">دخول</button><div id="err"></div></div>`;
  $('#go').onclick=()=>{if($('#pin').value===C.adminPin){sessionStorage.setItem('bc_admin','1');render()}else $('#err').innerHTML='<div class="err">رمز غير صحيح</div>'};
@@ -18,15 +18,11 @@ async function offersCard(){
 }
 async function render(){
  if(sessionStorage.getItem('bc_admin')!=='1'){pin();return}
- $('#app').innerHTML=`<div class="tabs"><button class="${tab==='upcoming'?'on':''}" data-t="upcoming">القادمة</button><button class="${tab==='today'?'on':''}" data-t="today">اليوم</button><button class="${tab==='all'?'on':''}" data-t="all">الكل</button></div><div id="list"><div class="empty">…جاري التحميل</div></div>`;
- document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
- $('#list').insertAdjacentHTML('beforebegin',await offersCard());
- $('#saveoffers').onclick=async()=>{
-  const lines=$('#offers').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  $('#saveoffers').disabled=true;
-  try{await FB.setOffers(lines);$('#offmsg').innerHTML='<div class="note">تم حفظ العروض ✓</div>'}catch(e){$('#offmsg').innerHTML='<div class="err">تعذر الحفظ</div>'}
-  $('#saveoffers').disabled=false;
- };
+ $('#app').innerHTML=`<div class="tabs"><button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button></div><div id="body"></div>`;
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+ if(view==='services'){servicesView();return}
+ $('#body').innerHTML=`<div class="tabs"><button class="${tab==='upcoming'?'on':''}" data-t="upcoming">القادمة</button><button class="${tab==='today'?'on':''}" data-t="today">اليوم</button><button class="${tab==='all'?'on':''}" data-t="all">الكل</button></div><div id="list"><div class="empty">…جاري التحميل</div></div>`;
+ document.querySelectorAll('#body .tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
  let all;
  try{all=await FB.list()}catch(e){$('#list').innerHTML='<div class="err">تعذر تحميل الحجوزات — تأكد من الاتصال</div>';return}
  const today=new Date(),td=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
@@ -50,6 +46,80 @@ async function render(){
   const ov=document.createElement('div');ov.className='lightbox';ov.innerHTML=`<img src="${img.src}" alt="إيصال التحويل">`;
   ov.onclick=()=>ov.remove();document.body.appendChild(ov);
  });
+}
+async function servicesView(){
+ const B=$('#body');
+ B.innerHTML='<div class="empty">…جاري تحميل الخدمات</div>';
+ let svcs=null;
+ try{svcs=await FB.getServices()}catch(e){}
+ if(!svcs)svcs=JSON.parse(JSON.stringify(window.BC_SERVICES));
+ const cats=svcs.map(c=>c.cat);
+ B.innerHTML=`<div class="card"><h2>تعديل الخدمات</h2><div class="note">عدّل الاسم أو السعر أو احذف خدمة، أو ضيف خدمة جديدة لأي قسم — وبعدها اضغط "حفظ الخدمات".</div>
+ <div id="svcedit">${svcs.map((c,ci)=>`
+  <div class="cat editcat"><h3>${esc(c.cat)}</h3>
+  ${c.items.map((it,ii)=>`<div class="editrow" data-ci="${ci}" data-ii="${ii}">
+    <input class="en" value="${esc(it.n)}" placeholder="اسم الخدمة">
+    <input class="ep" type="number" min="0" value="${it.p}" placeholder="السعر" dir="ltr">
+    <button class="mini del" data-ci="${ci}" data-ii="${ii}">حذف</button>
+  </div>`).join('')}
+  <button class="mini addsvc" data-ci="${ci}">+ إضافة خدمة لهذا القسم</button>
+  </div>`).join('')}
+ </div>
+ <div style="display:flex;gap:10px;margin-top:12px"><input id="newcat" placeholder="اسم قسم جديد (مثال: عناية بالشعر)"><button class="mini" id="addcat">+ إضافة قسم</button></div>
+ <button class="btn" id="savesvcs">حفظ الخدمات</button><div id="svcmsg"></div></div>`;
+ // offers editor under services editor
+ B.insertAdjacentHTML('beforeend',await offersCard());
+ $('#saveoffers').onclick=async()=>{
+  const lines=$('#offers').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  $('#saveoffers').disabled=true;
+  try{await FB.setOffers(lines);$('#offmsg').innerHTML='<div class="note">تم حفظ العروض ✓</div>'}catch(e){$('#offmsg').innerHTML='<div class="err">تعذر الحفظ</div>'}
+  $('#saveoffers').disabled=false;
+ };
+ function current(){ // collect catalog from DOM
+  const out=[];
+  document.querySelectorAll('#svcedit .editcat').forEach(cat=>{
+   const name=cat.querySelector('h3').textContent;
+   const items=[...cat.querySelectorAll('.editrow')].map(r=>({c:r.dataset.code||'',n:r.querySelector('.en').value.trim(),p:+r.querySelector('.ep').value||0})).filter(x=>x.n);
+   if(items.length)out.push({cat:name,items});
+  });
+  return out;
+ }
+ // keep codes: rebuild from svcs by index
+ function collect(){
+  const out=[];
+  document.querySelectorAll('#svcedit .editcat').forEach(cat=>{
+   const name=cat.querySelector('h3').textContent;
+   const items=[...cat.querySelectorAll('.editrow')].map(r=>{
+    const ci=+r.dataset.ci,ii=+r.dataset.ii;
+    const orig=(svcs[ci]&&svcs[ci].items[ii])||{};
+    return{c:orig.c||('X'+Date.now().toString(36).slice(-5)),n:r.querySelector('.en').value.trim(),p:+r.querySelector('.ep').value||0};
+   }).filter(x=>x.n);
+   if(items.length)out.push({cat:name,items});
+  });
+  return out;
+ }
+ document.querySelectorAll('.editrow .del').forEach(b=>b.onclick=()=>{b.closest('.editrow').remove()});
+ document.querySelectorAll('.addsvc').forEach(b=>b.onclick=()=>{
+  const row=document.createElement('div');row.className='editrow';row.dataset.ci=b.dataset.ci;row.dataset.ii='9999';
+  row.innerHTML=`<input class="en" placeholder="اسم الخدمة"><input class="ep" type="number" min="0" placeholder="السعر" dir="ltr"><button class="mini del">حذف</button>`;
+  row.querySelector('.del').onclick=()=>row.remove();
+  b.before(row);
+ });
+ $('#addcat').onclick=()=>{
+  const n=$('#newcat').value.trim();if(!n)return;
+  const d=document.createElement('div');d.className='cat editcat';
+  d.innerHTML=`<h3>${esc(n)}</h3><div class="editrow" data-ci="9999" data-ii="9999"><input class="en" placeholder="اسم الخدمة"><input class="ep" type="number" min="0" placeholder="السعر" dir="ltr"><button class="mini del">حذف</button></div>`;
+  d.querySelector('.del').onclick=()=>d.querySelector('.editrow').remove();
+  $('#svcedit').appendChild(d);$('#newcat').value='';
+ };
+ $('#savesvcs').onclick=async()=>{
+  const data=collect();
+  if(!data.length){$('#svcmsg').innerHTML='<div class="err">القائمة فارغة</div>';return}
+  $('#savesvcs').disabled=true;
+  try{await FB.setServices(JSON.stringify(data));$('#svcmsg').innerHTML='<div class="note">تم حفظ الخدمات ✓ — ستظهر للزبائن فورًا</div>';svcs=JSON.parse(JSON.stringify(data))}
+  catch(e){$('#svcmsg').innerHTML='<div class="err">تعذر الحفظ</div>'}
+  $('#savesvcs').disabled=false;
+ };
 }
 render();
 })();

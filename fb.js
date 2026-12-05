@@ -15,5 +15,7 @@ async function setUser(phone,name,pinHash){const r=await fetch(BASE+'/bc_users/'
 // عروض اليوم (وثيقة واحدة يحررها المالك)
 async function getOffers(){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY);if(r.status===404)return[];const d=await r.json();const v=((d.fields.items||{}).arrayValue||{}).values||[];return v.map(x=>x.stringValue||'')}
 async function setOffers(items){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{items:{arrayValue:{values:items.map(enc)}}}})});if(!r.ok)throw new Error('offers failed')}
-return{list,create,setStatus,del,getUser,setUser,getOffers,setOffers};
+async function getServices(){const r=await fetch(BASE+'/bc_meta/services?key='+KEY);if(r.status===404)return null;const d=await r.json();const s=(d.fields.json||{}).stringValue||'';try{const v=JSON.parse(s);return Array.isArray(v)&&v.length?v:null}catch(e){return null}}
+async function setServices(jsonStr){const r=await fetch(BASE+'/bc_meta/services?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:enc(jsonStr)}})});if(!r.ok)throw new Error('services failed')}
+return{list,create,setStatus,del,getUser,setUser,getOffers,setOffers,getServices,setServices};
 })();

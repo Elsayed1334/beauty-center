@@ -3,7 +3,7 @@ const C=window.BC_CONFIG,S=window.BC_SERVICES,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const CATIMG={'مساج':'img/massage.jpg','ليفة':'img/loofah.jpg','لياقة':'img/fitness.jpg','حمامات':'img/hammam.jpg','تجميل':'img/beauty.jpg'};
 const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const st={svc:null,date:null,time:null,name:'',phone:'',pay:'arrival',receipt:'',busy:{},step:1,ref:null,acct:'guest',pin:'',pin2:'',offers:[]};
+const st={svc:null,date:null,time:null,name:'',phone:'',pay:'arrival',receipt:'',busy:{},step:1,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function steps(n){document.querySelectorAll('#steps span').forEach((e,i)=>e.classList.toggle('on',i<n))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -14,11 +14,12 @@ function user(){try{return JSON.parse(localStorage.getItem('bc_user')||'null')}c
 function setUser(u){if(u)localStorage.setItem('bc_user',JSON.stringify(u));else localStorage.removeItem('bc_user')}
 async function loadBusy(date){const all=await FB.list();const cnt={};all.forEach(b=>{if(b.date===date&&b.status!=='cancelled')cnt[b.time]=(cnt[b.time]||0)+1});st.busy=cnt}
 async function loadOffers(){try{st.offers=await FB.getOffers()}catch(e){st.offers=[]}if(st.step===1)render()}
+async function loadServices(){try{const v=await FB.getServices();if(v)st.services=v}catch(e){}if(st.step===1)render()}
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===1){
   a.innerHTML=`${offersCard()}
-  <div class="card"><h2>اختاري الخدمة</h2><input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
+  <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <button class="btn" id="next" ${st.svc?'':'disabled'}>متابعة — اختاري الموعد</button>`;
   $('#q').oninput=e=>{$('#cats').innerHTML=cats(e.target.value.trim());bindSvcs()};
@@ -129,8 +130,9 @@ function bindPay(){
  }
 }
 function apkLink(){return window.BC_APK?`<div class="card" style="text-align:center"><b>حمّلي تطبيق بيوتى سنتر</b><br><a class="dl" style="margin-top:8px" href="${window.BC_APK}">⬇ تحميل التطبيق (أندرويد)</a></div>`:''}
-function cats(q){return S.map(c=>{const items=c.items.filter(s=>!q||s.n.includes(q));if(!items.length)return'';return`<div class="cat">${!q&&CATIMG[c.cat]?`<img class="catimg" src="${CATIMG[c.cat]}" alt="${c.cat}">`:''}<h3>${c.cat}</h3>${items.map(s=>{const i=S.flatMap(x=>x.items).indexOf(s);return`<div class="svc ${st.svc===s?'sel':''}" data-i="${i}"><span class="nm">${esc(s.n)}</span><span class="pr">${s.p} ${C.currency}</span></div>`}).join('')}</div>`}).join('')}
-function bindSvcs(){const flat=S.flatMap(x=>x.items);document.querySelectorAll('.svc').forEach(e=>e.onclick=()=>{st.svc=flat[+e.dataset.i];document.querySelectorAll('.svc').forEach(x=>x.classList.remove('sel'));e.classList.add('sel');$('#next').disabled=false})}
+function svcList(){return st.services||S}
+function cats(q){return svcList().map(c=>{const items=c.items.filter(s=>!q||s.n.includes(q));if(!items.length)return'';return`<div class="cat">${!q&&CATIMG[c.cat]?`<img class="catimg" src="${CATIMG[c.cat]}" alt="${c.cat}">`:''}<h3>${c.cat}</h3>${items.map(s=>{const i=svcList().flatMap(x=>x.items).indexOf(s);return`<div class="svc ${st.svc===s?'sel':''}" data-i="${i}"><span class="nm">${esc(s.n)}</span><span class="pr">${s.p} ${C.currency}</span></div>`}).join('')}</div>`}).join('')}
+function bindSvcs(){const flat=svcList().flatMap(x=>x.items);document.querySelectorAll('.svc').forEach(e=>e.onclick=()=>{st.svc=flat[+e.dataset.i];document.querySelectorAll('.svc').forEach(x=>x.classList.remove('sel'));e.classList.add('sel');$('#next').disabled=false})}
 async function refreshSlots(){const g=$('#slotgrid');if(!g)return;$('#loading').style.display='block';g.innerHTML='';
  try{await loadBusy(st.date)}catch(e){$('#loading').textContent='تعذر تحميل المواعيد — تأكدي من الاتصال';return}
  $('#loading').style.display='none';
@@ -155,6 +157,6 @@ async function submit(){
   st.ref='BC-'+id.slice(0,6).toUpperCase();st.step=4;render();window.scrollTo(0,0);
  }catch(e){err.innerHTML='<div class="err">حدث خطأ أثناء الحجز — حاولي مرة أخرى</div>';btn.disabled=false;btn.textContent='تأكيد الحجز'}
 }
-render();loadOffers();
+render();loadOffers();loadServices();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
