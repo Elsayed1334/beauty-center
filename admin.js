@@ -4,6 +4,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DEFAULT_WORKERS=['ماريا','مريام','إيفلين','فرجينيا','ايمى','ميلدراد'];
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
+function rvLink(b){
+ const lines=['شكرًا لزيارتك بيوتى سنتر 🌸 يسعدنا جدًا رأيك في خدمتنا اليوم:'];
+ if(C.mapsReview)lines.push('⭐ قيّمينا على خرائط جوجل: '+C.mapsReview);
+ lines.push('🌐 واتركي تقييمك على موقعنا: '+(C.siteUrl||'https://elsayed1334.github.io/beauty-center/'));
+ lines.push('تعليقك يفرحنا ويساعدنا نقدم لك الأفضل دائمًا 💕');
+ return'https://wa.me/'+FB.normPhone(b.phone)+'?text='+encodeURIComponent(lines.join('\n'))}
 let tab='upcoming',view='bookings';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let loginTab=new URLSearchParams(location.search).get('role')==='staff'?'staff':'admin';
@@ -84,6 +90,7 @@ async function render(){
    ?`<div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a></div>
   <div class="who">👷‍♀️ العاملة: <b>${esc(b.worker||'—')}</b></div></div>`
    :`<div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
+  ${b.status==='done'?`<a href="${rvLink(b)}" target="_blank" rel="noopener" style="background:#fff3c9">🌟 طلب تقييم</a>`:''}
   <select class="stsel" data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${wnames.map(w=>`<option ${b.worker===w?'selected':''}>${esc(w)}</option>`).join('')}</select></div></div>`}`}).join('');
  document.querySelectorAll('.bk select.stsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});

@@ -3,7 +3,7 @@ const C=window.BC_CONFIG,S=window.BC_SERVICES,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const CATIMG={'مساج':'img/massage.jpg','ليفة':'img/loofah.jpg','لياقة':'img/fitness.jpg','حمامات':'img/hammam.jpg','تجميل':'img/beauty.jpg'};
 const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const st={svcs:[],date:null,time:null,name:'',phone:'',pay:'bank',receipt:'',busy:{},step:0,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null,reviews:null,stars:0,q:''};
+const st={svcs:[],date:null,time:null,name:'',phone:'',pay:'bank',receipt:'',busy:{},step:0,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null,reviews:null,stars:0,q:'',myb:null,rs:null};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function steps(n){const e0=document.querySelector('#steps');if(e0)e0.style.display=n>0?'flex':'none';document.querySelectorAll('#steps span').forEach((e,i)=>e.classList.toggle('on',i<n))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -18,6 +18,7 @@ async function loadBusy(date){st.busy=await FB.busySlots(date)}
 async function loadOffers(){try{st.offers=await FB.getOffers()}catch(e){st.offers=[]}if(st.step===1)render()}
 async function loadReviews(){try{st.reviews=await FB.listReviews()}catch(e){st.reviews=st.reviews||[]}if(st.step===1)render()}
 async function loadServices(){try{const v=await FB.getServices();if(v)st.services=v}catch(e){}if(st.step===1)render()}
+async function loadMy(){const u=user();if(!u){st.myb=null;return}try{st.myb=await FB.myBookings(u.phone)}catch(e){st.myb=[]}if(st.step===1)render()}
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===0){
@@ -27,12 +28,12 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   $('#book').onclick=()=>{st.step=1;render()};window.scrollTo(0,0);return;
  }
  if(st.step===1){
-  a.innerHTML=`${offersCard()}${locCard()}${reviewsCard()}${socialCard()}
+  a.innerHTML=`${offersCard()}${myBkCard(u)}${contactCard()}${locCard()}${reviewsCard()}${socialCard()}
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <div id="selbar">${selBar()}</div>
   <button class="btn" id="next" ${st.svcs.length?'':'disabled'}>متابعة — اختاري الموعد</button>`;
-  bindReviews();
+  bindReviews();bindMyBk();
   $('#q').oninput=e=>{st.q=e.target.value.trim();$('#cats').innerHTML=cats(st.q);bindSvcs()};
   $('#q').value=st.q;
   bindSvcs();
@@ -56,6 +57,25 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   bindAcct(u);bindPay();
   $('#back').onclick=()=>{st.step=2;render()};
   $('#confirm').onclick=submit;
+ }else if(st.step==='rs'){
+  const b=st.rs;
+  const days=[];const now=new Date();
+  for(let i=1;i<=C.daysAhead;i++){const d=new Date(now);d.setDate(d.getDate()+i);days.push(d)}
+  a.innerHTML=`<div class="card"><h2>تأجيل موعدك</h2><div class="note">${esc(b.service)} — حاليًا: ${b.date} الساعة ${b.time}</div><h2 style="margin-top:8px">اختاري اليوم الجديد</h2><div class="grid">${days.map(d=>`<button class="chip ${st.date===fmtDate(d)?'on':''}" data-d="${fmtDate(d)}">${AR[d.getDay()]}<small>${d.getDate()}/${d.getMonth()+1}</small></button>`).join('')}</div></div>
+  <div class="card" id="times" style="display:${st.date?'block':'none'}"><h2>اختاري الساعة</h2><div class="grid" id="slotgrid"></div><div class="note" id="loading">…جاري تحميل المواعيد المتاحة</div></div>
+  <div id="err"></div>
+  <div style="display:flex;gap:10px"><button class="btn ghost" id="back">إلغاء</button><button class="btn" id="confirm" ${st.time?'':'disabled'}>تأكيد التأجيل</button></div>`;
+  document.querySelectorAll('[data-d]').forEach(x=>x.onclick=async()=>{st.date=x.dataset.d;st.time=null;render();await refreshSlots()});
+  if(st.date)refreshSlots();
+  $('#back').onclick=()=>{st.rs=null;st.date=null;st.time=null;st.step=1;render()};
+  $('#confirm').onclick=async()=>{
+   const btn=$('#confirm'),err=$('#err');btn.disabled=true;btn.textContent='…جاري التأجيل';
+   try{await loadBusy(st.date);
+    if((st.busy[st.time]||0)>=1){err.innerHTML='<div class="err">هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد التأجيل';return}
+    await FB.reschedule(b,st.date,st.time);
+    st.rs=null;st.date=null;st.time=null;st.step=1;st.myb=null;render();loadMy();window.scrollTo(0,0);
+   }catch(e){err.innerHTML='<div class="err">'+(e&&e.message==='not_allowed'?'لا يمكن تأجيل هذا الموعد بنفسك — تواصلي مع الصالون':'تعذر التأجيل — حاولي مرة أخرى')+'</div>';btn.disabled=false;btn.textContent='تأكيد التأجيل'}
+  };
  }else{
   const bank=`<br><b>تحويل بنكي</b> — سيتم تأكيد حجزك بعد مراجعة الإيصال`;
   a.innerHTML=`<div class="card ok"><div class="big">🌸</div><h2>تم استلام حجزك!</h2><div class="ref">${st.ref}</div>
@@ -95,6 +115,24 @@ function bindReviews(){
   catch(e){m.innerHTML='<div class="err">تعذر الإرسال — حاولي مرة أخرى</div>';send.disabled=false}
  };
 }
+function contactCard(){const p=C.contactPhone;if(!p)return'';return`<div class="card soc"><h2>📞 للاستفسار تواصلي معنا</h2><div class="socrow"><a href="tel:+${p}" class="socbtn tik">📞 اتصال</a><a href="https://wa.me/${p}" target="_blank" rel="noopener" class="socbtn wa2">💬 واتساب</a></div></div>`}
+function myBkCard(u){
+ if(!u)return'';
+ const tday=fmtDate(new Date());
+ if(st.myb===null)return`<div class="card"><h2>📋 حجوزاتي</h2><div class="note">…جاري تحميل حجوزاتك</div></div>`;
+ if(!st.myb.length)return`<div class="card"><h2>📋 حجوزاتي</h2><div class="note">لا توجد حجوزات مسجلة على رقمك بعد</div></div>`;
+ const rows=[...st.myb].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const STN={new:'جديد',confirmed:'مؤكد',done:'تمت',cancelled:'ملغي'};
+ return`<div class="card"><h2>📋 حجوزاتي</h2>${rows.map(b=>{
+  const act=b.status==='new'||b.status==='confirmed';
+  let btn='';
+  if(act&&b.date>tday)btn=`<button class="mini rsb" data-r="${b.id}">📅 تأجيل</button>`;
+  else if(act&&b.date===tday)btn=`<a class="mini" href="https://wa.me/${C.ownerWa}?text=${encodeURIComponent('مرحبًا، أحتاج تأجيل موعدي اليوم: '+b.service+' الساعة '+b.time)}" target="_blank" rel="noopener">للتأجيل اليوم: راسلي الصالون</a>`;
+  return`<div class="editrow"><div style="flex:1"><b>${esc(b.service)}</b><br><span class="note">${b.date} — ${b.time} · ${STN[b.status]||b.status}</span></div>${btn}</div>`}).join('')}</div>`;
+}
+function bindMyBk(){
+ document.querySelectorAll('.rsb').forEach(x=>x.onclick=()=>{const b=(st.myb||[]).find(y=>y.id===x.dataset.r);if(!b)return;st.rs=b;st.date=null;st.time=null;st.step='rs';render();window.scrollTo(0,0)});
+}
 function socialCard(){const s=C.social;if(!s)return'';return`<div class="card soc"><h2>📱 تابعينا</h2><div class="socrow">${s.snap?`<a href="${s.snap}" target="_blank" rel="noopener" class="socbtn snap">👻 سناب شات</a>`:''}${s.tiktok?`<a href="${s.tiktok}" target="_blank" rel="noopener" class="socbtn tik">🎵 تيك توك</a>`:''}</div></div>`}
 function locCard(){const l=C.loc;if(!l)return'';const q=l.lat+','+l.lng;return`<div class="card loc"><h2>📍 موقعنا</h2><div class="note">${esc(l.address)}</div><iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=${q}&hl=ar&z=15&output=embed"></iframe><a class="mini" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">افتحي في خرائط جوجل</a></div>`}
 function offersCard(){if(!st.offers.length)return'';return`<div class="card offers"><h2>✨ عروض اليوم</h2>${st.offers.map(o=>`<div class="offer">${esc(o)}</div>`).join('')}</div>`}
@@ -127,7 +165,7 @@ function bindAcct(u){
    if(!/^\d{4}$/.test(pn)){m.innerHTML='<div class="err">الرقم السري 4 أرقام</div>';return}
    m.innerHTML='<div class="note">…جاري التحقق</div>';
    try{const rec=await FB.custSignIn(ph,pn);
-    setUser({uid:rec.uid,phone:ph,name:rec.name||st.name});st.name=rec.name||st.name;render();
+    setUser({uid:rec.uid,phone:FB.normPhone(ph),name:rec.name||st.name});st.name=rec.name||st.name;render();
    }catch(e){m.innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>'}}}
  if(st.acct==='new'){$('#nnm').oninput=e=>st.name=e.target.value;$('#nph').oninput=e=>st.phone=e.target.value;
   $('#donew').onclick=async()=>{const m=$('#acctmsg');const ph=st.phone.replace(/[\s-]/g,'');const p1=$('#npn').value.trim(),p2=$('#npn2').value.trim();
@@ -137,7 +175,7 @@ function bindAcct(u){
    if(p1!==p2){m.innerHTML='<div class="err">الرقمان السريان غير متطابقين</div>';return}
    m.innerHTML='<div class="note">…جاري إنشاء الحساب</div>';
    try{const rec=await FB.custSignUp(ph,st.name.trim(),p1);
-    setUser({uid:rec.uid,phone:ph,name:st.name.trim()});render();
+    setUser({uid:rec.uid,phone:FB.normPhone(ph),name:st.name.trim()});render();
    }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'هذا الرقم مسجل من قبل — سجّلي دخولك':'تعذر إنشاء الحساب — حاولي مرة أخرى')+'</div>'}}}
 }
 function payCard(){
@@ -195,9 +233,10 @@ async function submit(){
  const btn=$('#confirm'),err=$('#err');
  const u=user();
  if(u){st.name=u.name;st.phone=u.phone}
- const ph=st.phone.replace(/[\s-]/g,'');
+ let ph=st.phone.replace(/[\s-]/g,'');
  if(st.name.trim().length<2){err.innerHTML='<div class="err">من فضلك اكتبي الاسم</div>';return}
  if(!/^(?:\+?9665\d{8}|05\d{8})$/.test(ph)){err.innerHTML='<div class="err">رقم الجوال غير صحيح — مثال: 05xxxxxxxx</div>';return}
+ ph=FB.normPhone(ph);st.phone=ph;
  if(st.pay==='bank'&&!st.receipt){err.innerHTML='<div class="err">من فضلك أرفقي صورة إيصال التحويل</div>';return}
  btn.disabled=true;btn.textContent='…جاري تأكيد الحجز';
  try{
@@ -211,6 +250,6 @@ async function submit(){
   if(e&&e.message==='slot_full'){err.innerHTML='<div class="err">للأسف هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد الحجز';st.step=2;render();return}
   err.innerHTML='<div class="err">حدث خطأ أثناء الحجز — حاولي مرة أخرى</div>';btn.disabled=false;btn.textContent='تأكيد الحجز'}
 }
-render();loadOffers();loadServices();loadReviews();
+render();loadOffers();loadServices();loadReviews();loadMy();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

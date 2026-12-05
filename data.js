@@ -53,6 +53,9 @@ window.BC_CONFIG={
  daysAhead:30,                  // أقصى عدد أيام للحجز المسبق
  bank:{name:'مؤسسة العبية',account:'118608010542065',iban:'SA6780000118608010542065'},
  ownerWa:'966599376606',
+ contactPhone:'966599376606',   // رقم التواصل للاستفسارات (اتصال + واتساب)
+ mapsReview:'',                 // رابط تقييم خرائط جوجل — يُملأ بعد إنشاء صفحة الصالون
+ siteUrl:'https://elsayed1334.github.io/beauty-center/',
  loc:{lat:27.526136,lng:41.701168,address:'حي برزان، حائل 55428'},
  social:{snap:'https://snapchat.com/t/h1lvf7oL',tiktok:'https://www.tiktok.com/@centeralmshan1?_r=1&_t=ZS-9By8LGt5OH0'},               // رمز دخول لوحة الحجوزات — غيّريه
  currency:'ر.س'
