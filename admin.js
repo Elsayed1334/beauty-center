@@ -218,8 +218,8 @@ async function usersView(){
  let staff=[];
  try{staff=await FB.listStaff()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
  B.innerHTML=`<div class="card"><h2>👥 حسابات الموظفين</h2>
- <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف آخر: احذف حسابه وأضفه من جديد. لتغيير كلمة مرورك أنت: استخدم النموذج بالأسفل.</div>
- ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':(u.role==='worker'?' — عاملة':' — موظفة')}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
+ <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتعديل اسم أي مستخدم: زر «تعديل» بجواره. لتغيير كلمة مرور موظف آخر: احذف حسابه وأضفه من جديد. لتغيير كلمة مرورك أنت: استخدم النموذج بالأسفل.</div>
+ ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':(u.role==='worker'?' — عاملة':' — موظفة')}</span></b><button class="mini ed" data-eu="${esc(u.uid)}" data-en="${esc(u.name)}">تعديل</button>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
  <label style="display:block;margin:10px 0 4px;font-weight:700">1) اسم الموظف (يظهر في اللوحة)</label>
  <input type="text" id="nn" placeholder="مثال: إيمان" autocomplete="off">
@@ -267,6 +267,19 @@ async function usersView(){
   catch(e){m.innerHTML='<div class="err">تعذر التغيير — سجل خروجك وادخل من جديد ثم حاول</div>'}
   $('#chpw').disabled=false;
  };
+ document.querySelectorAll('.ed').forEach(b=>b.onclick=()=>{
+  const row=b.closest('.editrow');
+  row.innerHTML=`<input type="text" id="ren" value="" style="flex:1" autocomplete="off"><button class="mini" id="renok">حفظ</button><button class="mini del" id="renx">إلغاء</button>`;
+  $('#ren').value=b.dataset.en;
+  $('#renx').onclick=()=>usersView();
+  $('#renok').onclick=async()=>{
+   const v=$('#ren').value.trim();
+   if(v.length<2){alert('اكتب اسمًا صحيحًا (حرفين على الأقل)');return}
+   $('#renok').disabled=true;
+   try{await FB.updateStaffName(b.dataset.eu,v)}catch(e){$('#renok').disabled=false;alert('تعذر التعديل');return}
+   usersView();
+  };
+ });
  document.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
   if(!confirm('حذف هذا الموظف؟'))return;
   b.disabled=true;try{await FB.delStaff(b.dataset.u)}catch(e){alert('تعذر الحذف')}usersView();
