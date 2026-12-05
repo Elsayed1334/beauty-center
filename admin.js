@@ -2,6 +2,7 @@
 const C=window.BC_CONFIG,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WORKERS=['ماريا','مريام','إيفلين','فرجينيا','ايمى','ميلدراد'];
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
 let tab='upcoming',view='bookings';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -72,8 +73,10 @@ async function render(){
   <div class="who">👤 ${esc(b.name)} — ${b.price} ${C.currency} <span style="color:#a07077">(${pay})</span></div>
   ${rcpt}
   <div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
-  <select data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>`}).join('');
- document.querySelectorAll('.bk select').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});
+  <select class="stsel" data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+  <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${WORKERS.map(w=>`<option ${b.worker===w?'selected':''}>${w}</option>`).join('')}</select></div></div>`}).join('');
+ document.querySelectorAll('.bk select.stsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});
+ document.querySelectorAll('.bk select.wsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;try{await FB.setWorker(sel.dataset.id,sel.value)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.rcptthumb').forEach(img=>img.onclick=()=>{
   const ov=document.createElement('div');ov.className='lightbox';ov.innerHTML=`<img src="${img.src}" alt="إيصال التحويل">`;
   ov.onclick=()=>ov.remove();document.body.appendChild(ov);

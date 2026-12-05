@@ -32,7 +32,7 @@ function custEmail(phone){const d=String(phone).replace(/\D/g,'');return 'c'+d+'
 function custPass(pin){return 'bc'+String(pin)+'!x'}
 // ---------- الحجوزات ----------
 function bdoc(b){return{name:enc(b.name),phone:enc(b.phone),service:enc(b.service),serviceCode:enc(b.serviceCode||''),cat:enc(b.cat||''),grp:enc(b.grp||''),price:{integerValue:String(b.price)},date:enc(b.date),time:enc(b.time),pay:enc('bank'),receipt:enc(b.receipt||''),status:enc(b.status||'new'),created:enc(b.created||new Date().toISOString())}}
-function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.name||{}).stringValue||'',phone:(f.phone||{}).stringValue||'',service:(f.service||{}).stringValue||'',serviceCode:(f.serviceCode||{}).stringValue||'',cat:(f.cat||{}).stringValue||'',grp:(f.grp||{}).stringValue||'',price:+((f.price||{}).integerValue||0),date:(f.date||{}).stringValue||'',time:(f.time||{}).stringValue||'',pay:(f.pay||{}).stringValue||'',receipt:(f.receipt||{}).stringValue||'',status:(f.status||{}).stringValue||'new',created:(f.created||{}).stringValue||''}}
+function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.name||{}).stringValue||'',phone:(f.phone||{}).stringValue||'',service:(f.service||{}).stringValue||'',serviceCode:(f.serviceCode||{}).stringValue||'',cat:(f.cat||{}).stringValue||'',grp:(f.grp||{}).stringValue||'',price:+((f.price||{}).integerValue||0),date:(f.date||{}).stringValue||'',time:(f.time||{}).stringValue||'',pay:(f.pay||{}).stringValue||'',receipt:(f.receipt||{}).stringValue||'',status:(f.status||{}).stringValue||'new',created:(f.created||{}).stringValue||'',worker:(f.worker||{}).stringValue||''}}
 async function list(){const r=await afetch(BASE+'/bc_bookings?key='+KEY+'&pageSize=1000');if(!r.ok)throw new Error('list');const j=await r.json();return(j.documents||[]).map(dec)}
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 // إنشاء مجموعة حجوزات + عداد الموعد في معاملة واحدة ذرّية
@@ -59,6 +59,12 @@ async function setStatus(b,status,all){
  if(delta)writes.push({transform:{document:DOCS+'/bc_slots/'+b.date+'_'+b.time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(delta)}}]}});
  const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
  if(!r.ok)throw new Error('update failed')}
+// تعيين عاملة لحجز (داخلي — لا يظهر للزبونة إطلاقًا)
+async function setWorker(id,worker){
+ const w={update:{name:DOCS+'/bc_bookings/'+id,fields:worker?{worker:enc(worker)}:{},updateMask:{fieldPaths:['worker']},currentDocument:{exists:true}}};
+ const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[w]})});
+ if(!r.ok)throw new Error('worker failed')
+}
 async function del(id){const r=await afetch(BASE+'/bc_bookings/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('delete failed')}
 // ---------- حسابات العميلات ----------
 async function custSignUp(phone,name,pin){
@@ -94,5 +100,5 @@ async function setServices(jsonStr){const r=await afetch(BASE+'/bc_meta/services
 async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(!r.ok)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
 async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
 async function delReview(id){const r=await afetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
-return{list,createMany,setStatus,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
+return{list,createMany,setStatus,setWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
 })();
