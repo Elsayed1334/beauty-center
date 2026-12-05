@@ -115,7 +115,7 @@ function bindReviews(){
   catch(e){m.innerHTML='<div class="err">تعذر الإرسال — حاولي مرة أخرى</div>';send.disabled=false}
  };
 }
-function contactCard(){const p=C.contactPhone;if(!p)return'';return`<div class="card soc"><h2>📞 للاستفسار تواصلي معنا</h2><div class="socrow"><a href="tel:+${p}" class="socbtn tik">📞 اتصال</a><a href="https://wa.me/${p}" target="_blank" rel="noopener" class="socbtn wa2">💬 واتساب</a></div></div>`}
+function contactCard(){const p=C.contactPhone;if(!p)return'';return`<div class="card soc"><h2>📞 للاستفسار تواصلي معنا</h2><div class="socrow"><a href="tel:+${p}" class="socbtn call">📞 اتصال</a><a href="https://wa.me/${p}" target="_blank" rel="noopener" class="socbtn wa2">💬 واتساب</a></div></div>`}
 function myBkCard(u){
  if(!u)return'';
  const tday=fmtDate(new Date());

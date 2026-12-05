@@ -100,6 +100,8 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
 .socbtn{flex:1;text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:12px;font-size:15px}
 .socbtn.snap{background:#fffbe0;color:#7a6a00;border:1.5px solid #efe27a}
 .socbtn.tik{background:#111;color:#fff}
+.socbtn.call{background:#c2185b;color:#fff}
+.socbtn.wa2{background:#1faa53;color:#fff}
 
 .entry{text-align:center;padding:30px 16px}
 .entry .big{font-size:52px}
