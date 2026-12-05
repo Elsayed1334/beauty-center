@@ -3,7 +3,7 @@ const C=window.BC_CONFIG,S=window.BC_SERVICES,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const CATIMG={'مساج':'img/massage.jpg','ليفة':'img/loofah.jpg','لياقة':'img/fitness.jpg','حمامات':'img/hammam.jpg','تجميل':'img/beauty.jpg'};
 const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const st={svc:null,date:null,time:null,name:'',phone:'',pay:'arrival',receipt:'',busy:{},step:1,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null};
+const st={svc:null,date:null,time:null,name:'',phone:'',pay:'arrival',receipt:'',busy:{},step:1,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null,reviews:null,stars:0};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function steps(n){document.querySelectorAll('#steps span').forEach((e,i)=>e.classList.toggle('on',i<n))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -14,14 +14,16 @@ function user(){try{return JSON.parse(localStorage.getItem('bc_user')||'null')}c
 function setUser(u){if(u)localStorage.setItem('bc_user',JSON.stringify(u));else localStorage.removeItem('bc_user')}
 async function loadBusy(date){const all=await FB.list();const cnt={};all.forEach(b=>{if(b.date===date&&b.status!=='cancelled')cnt[b.time]=(cnt[b.time]||0)+1});st.busy=cnt}
 async function loadOffers(){try{st.offers=await FB.getOffers()}catch(e){st.offers=[]}if(st.step===1)render()}
+async function loadReviews(){try{st.reviews=await FB.listReviews()}catch(e){st.reviews=st.reviews||[]}if(st.step===1)render()}
 async function loadServices(){try{const v=await FB.getServices();if(v)st.services=v}catch(e){}if(st.step===1)render()}
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===1){
-  a.innerHTML=`${offersCard()}${locCard()}
+  a.innerHTML=`${offersCard()}${locCard()}${reviewsCard()}
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <button class="btn" id="next" ${st.svc?'':'disabled'}>متابعة — اختاري الموعد</button>`;
+  bindReviews();
   $('#q').oninput=e=>{$('#cats').innerHTML=cats(e.target.value.trim());bindSvcs()};
   bindSvcs();
   $('#next').onclick=()=>{st.step=2;render()};
@@ -53,6 +55,35 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   <button class="btn" id="again">حجز موعد آخر</button>`;
   $('#again').onclick=()=>{Object.assign(st,{svc:null,date:null,time:null,step:1,ref:null,receipt:'',pay:'arrival'});render()};
  }
+}
+function reviewsCard(){
+ const rv=st.reviews||[];
+ const avg=rv.length?(rv.reduce((x,r)=>x+r.rating,0)/rv.length):0;
+ const last=[...rv].sort((a,b)=>(b.created||'').localeCompare(a.created||'')).slice(0,3);
+ return`<div class="card rev"><h2>⭐ تقييمات عميلاتنا</h2>
+ ${rv.length?`<div class="revavg"><b>${'★'.repeat(Math.round(avg))}${'☆'.repeat(5-Math.round(avg))}</b> ${avg.toFixed(1)} من 5 — ${rv.length} تقييم</div>`:'<div class="note">كوني أول من يقيّمنا 🌸</div>'}
+ ${last.map(r=>`<div class="revitem"><b>${esc(r.name)}</b> <span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span><div>${esc(r.text)}</div></div>`).join('')}
+ <div class="revform">
+  <input type="text" id="rvname" placeholder="اسمك">
+  <div class="starpick" id="starpick">${[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${st.stars>=i?'on':''}">★</button>`).join('')}</div>
+  <textarea id="rvtext" rows="2" placeholder="اكتبي تعليقك عن تجربتك…"></textarea>
+  <button class="btn ghost" id="rvsend" style="margin-top:10px">إرسال التقييم</button>
+  <div id="rvmsg"></div>
+ </div></div>`;
+}
+function bindReviews(){
+ document.querySelectorAll('#starpick button').forEach(b=>b.onclick=()=>{st.stars=+b.dataset.s;document.querySelectorAll('#starpick button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=st.stars))});
+ const send=$('#rvsend');if(!send)return;
+ send.onclick=async()=>{
+  const nm=$('#rvname').value.trim(),tx=$('#rvtext').value.trim();
+  const m=$('#rvmsg');
+  if(nm.length<2){m.innerHTML='<div class="err">من فضلك اكتبي اسمك</div>';return}
+  if(!st.stars){m.innerHTML='<div class="err">اختاري عدد النجوم</div>';return}
+  if(tx.length<3){m.innerHTML='<div class="err">اكتبي تعليقًا قصيرًا على الأقل</div>';return}
+  send.disabled=true;
+  try{await FB.addReview({name:nm,rating:st.stars,text:tx});st.stars=0;await loadReviews()}
+  catch(e){m.innerHTML='<div class="err">تعذر الإرسال — حاولي مرة أخرى</div>';send.disabled=false}
+ };
 }
 function locCard(){const l=C.loc;if(!l)return'';const q=l.lat+','+l.lng;return`<div class="card loc"><h2>📍 موقعنا</h2><div class="note">${esc(l.address)}</div><iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=${q}&hl=ar&z=15&output=embed"></iframe><a class="mini" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">افتحي في خرائط جوجل</a></div>`}
 function offersCard(){if(!st.offers.length)return'';return`<div class="card offers"><h2>✨ عروض اليوم</h2>${st.offers.map(o=>`<div class="offer">${esc(o)}</div>`).join('')}</div>`}
@@ -162,6 +193,6 @@ async function submit(){
   st.ref='BC-'+id.slice(0,6).toUpperCase();st.step=4;render();window.scrollTo(0,0);
  }catch(e){err.innerHTML='<div class="err">حدث خطأ أثناء الحجز — حاولي مرة أخرى</div>';btn.disabled=false;btn.textContent='تأكيد الحجز'}
 }
-render();loadOffers();loadServices();
+render();loadOffers();loadServices();loadReviews();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

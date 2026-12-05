@@ -17,5 +17,8 @@ async function getOffers(){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY);
 async function setOffers(items){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{items:{arrayValue:{values:items.map(enc)}}}})});if(!r.ok)throw new Error('offers failed')}
 async function getServices(){const r=await fetch(BASE+'/bc_meta/services?key='+KEY);if(r.status===404)return null;const d=await r.json();const s=(d.fields.json||{}).stringValue||'';try{const v=JSON.parse(s);return Array.isArray(v)&&v.length?v:null}catch(e){return null}}
 async function setServices(jsonStr){const r=await fetch(BASE+'/bc_meta/services?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:enc(jsonStr)}})});if(!r.ok)throw new Error('services failed')}
-return{list,create,setStatus,del,getUser,setUser,getOffers,setOffers,getServices,setServices};
+async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(r.status===404)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
+async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
+async function delReview(id){const r=await fetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
+return{list,create,setStatus,del,getUser,setUser,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview};
 })();

@@ -18,9 +18,10 @@ async function offersCard(){
 }
 async function render(){
  if(sessionStorage.getItem('bc_admin')!=='1'){pin();return}
- $('#app').innerHTML=`<div class="tabs"><button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button></div><div id="body"></div>`;
+ $('#app').innerHTML=`<div class="tabs"><button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button><button class="${view==='reviews'?'on':''}" data-v="reviews">التقييمات</button></div><div id="body"></div>`;
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
  if(view==='services'){servicesView();return}
+ if(view==='reviews'){reviewsView();return}
  $('#body').innerHTML=`<div class="tabs"><button class="${tab==='upcoming'?'on':''}" data-t="upcoming">القادمة</button><button class="${tab==='today'?'on':''}" data-t="today">اليوم</button><button class="${tab==='all'?'on':''}" data-t="all">الكل</button></div><div id="list"><div class="empty">…جاري التحميل</div></div>`;
  document.querySelectorAll('#body .tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
  let all;
@@ -120,6 +121,23 @@ async function servicesView(){
   catch(e){$('#svcmsg').innerHTML='<div class="err">تعذر الحفظ</div>'}
   $('#savesvcs').disabled=false;
  };
+}
+async function reviewsView(){
+ const B=$('#body');
+ B.innerHTML='<div class="empty">…جاري تحميل التقييمات</div>';
+ let rv=[];
+ try{rv=await FB.listReviews()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
+ rv.sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+ const avg=rv.length?(rv.reduce((x,r)=>x+r.rating,0)/rv.length):0;
+ B.innerHTML=`<div class="card"><h2>⭐ التقييمات والتعليقات</h2>
+ ${rv.length?`<div class="note">المتوسط: <b>${avg.toFixed(1)}</b> من 5 — ${rv.length} تقييم</div>`:'<div class="empty">لا توجد تقييمات بعد</div>'}
+ ${rv.map(r=>`<div class="bk"><div class="top"><span class="svc2">${esc(r.name)}</span><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div>
+  <div class="when">${esc(r.text)}</div>
+  <div class="acts"><button class="mini delrev" data-id="${r.id}">حذف</button></div></div>`).join('')}</div>`;
+ document.querySelectorAll('.delrev').forEach(b=>b.onclick=async()=>{
+  if(!confirm('حذف هذا التقييم؟'))return;
+  b.disabled=true;try{await FB.delReview(b.dataset.id)}catch(e){alert('تعذر الحذف')}reviewsView();
+ });
 }
 render();
 })();

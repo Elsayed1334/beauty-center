@@ -88,3 +88,11 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
 #newcat{flex:1;margin-top:0}
 .map{width:100%;height:200px;border:0;border-radius:12px;margin-top:8px}
 .btn.wa{background:linear-gradient(135deg,#1faa53,#25d366);text-decoration:none;text-align:center}
+.rev .stars,.starpick button{color:#e6a817}
+.revavg{margin:6px 0;font-size:15px}
+.revitem{border-top:1px solid #f6e9ea;padding:8px 2px;font-size:14px}
+.revitem div{color:#6b4a4f;margin-top:2px}
+.revform{margin-top:12px;border-top:1.5px dashed #f0d5d9;padding-top:12px}
+.starpick{display:flex;gap:4px;margin:8px 0}
+.starpick button{background:none;border:0;font-size:28px;cursor:pointer;color:#e3c9cd;padding:0 2px}
+.starpick button.on{color:#e6a817}
