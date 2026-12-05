@@ -116,7 +116,9 @@ async function staffSignIn(username,password){
  const d=await r.json();
  return{uid:a.uid,name:(d.fields.name||{}).stringValue||username,role:(d.fields.role||{}).stringValue||'staff',workerName:(d.fields.workerName||{}).stringValue||''}}
 async function addStaff(username,name,password,role,workerName){
+ const admin=sess();
  const a=await signUp(staffEmail(username),password);
+ saveSess(admin);
  const f={name:enc(name),role:enc(role||'staff'),username:enc(username)};
  if(role==='worker'&&workerName)f.workerName=enc(workerName);
  const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})});
