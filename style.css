@@ -60,3 +60,23 @@ input:focus{outline:2px solid var(--rose2);border-color:var(--rose)}
 .empty{text-align:center;color:#a07077;padding:30px 0;font-size:15px}
 a.dl{display:inline-block;background:#3d2c2e;color:#fff;border-radius:12px;padding:11px 18px;font-weight:800;text-decoration:none;font-size:15px}
 footer{text-align:center;color:#a07077;font-size:13px;margin-top:26px}
+
+/* v1.1 */
+.offers{background:linear-gradient(135deg,#fff3f5,#ffe9ec);border:1.5px solid #f3c6cc}
+.offers h2{margin-bottom:6px}
+.offer{padding:8px 10px;background:#fff;border-radius:12px;margin-top:8px;font-weight:700;color:#7d3f4a;box-shadow:0 1px 6px rgba(142,74,86,.08)}
+.tabs3{display:flex;gap:8px;margin-bottom:12px}
+.tabs3 button{flex:1;border:1.5px solid #e8b4b8;background:#fff;border-radius:12px;padding:9px 4px;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer;color:#8e4a56}
+.tabs3 button.on{background:#8e4a56;color:#fff;border-color:#8e4a56}
+.accttop{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.mini{border:1px solid #e8b4b8;background:#fff;color:#8e4a56;border-radius:8px;padding:4px 12px;font-weight:700;font-family:inherit;cursor:pointer;font-size:13px}
+.bank{margin-top:12px;background:#faf3f4;border-radius:14px;padding:12px}
+.bankrow{display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap}
+.bankrow span{color:#a07077;font-weight:600;font-size:13px;min-width:76px}
+.bankrow b{flex:1;font-size:14px}
+.rcptlbl{display:block;margin-top:10px;border:1.5px dashed #c98a92;border-radius:12px;padding:14px;text-align:center;font-weight:700;color:#8e4a56;cursor:pointer}
+.rcptthumb{max-width:150px;max-height:150px;border-radius:10px;margin-top:10px;border:1.5px solid #e8b4b8;display:block;cursor:zoom-in}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out;padding:16px}
+.lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;font-family:inherit;font-size:14px;resize:vertical}
+.catimg{width:100%;height:110px;object-fit:cover;border-radius:12px;margin-bottom:6px;display:block}
