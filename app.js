@@ -3,7 +3,7 @@ const C=window.BC_CONFIG,S=window.BC_SERVICES,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const CATIMG={'مساج':'img/massage.jpg','ليفة':'img/loofah.jpg','لياقة':'img/fitness.jpg','حمامات':'img/hammam.jpg','تجميل':'img/beauty.jpg'};
 const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const st={svcs:[],date:null,time:null,name:'',phone:'',pay:'arrival',receipt:'',busy:{},step:0,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null,reviews:null,stars:0,q:''};
+const st={svcs:[],date:null,time:null,name:'',phone:'',pay:'bank',receipt:'',busy:{},step:0,ref:null,acct:'guest',pin:'',pin2:'',offers:[],services:null,reviews:null,stars:0,q:''};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function steps(n){const e0=document.querySelector('#steps');if(e0)e0.style.display=n>0?'flex':'none';document.querySelectorAll('#steps span').forEach((e,i)=>e.classList.toggle('on',i<n))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -14,7 +14,7 @@ function slots(){const r=[];let[h,m]=C.open.split(':').map(Number);const[eh,em]=
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function user(){try{return JSON.parse(localStorage.getItem('bc_user')||'null')}catch(e){return null}}
 function setUser(u){if(u)localStorage.setItem('bc_user',JSON.stringify(u));else localStorage.removeItem('bc_user')}
-async function loadBusy(date){const all=await FB.list();const cnt={};all.forEach(b=>{if(b.date===date&&b.status!=='cancelled'&&b.cat!=='لياقة')cnt[b.time]=(cnt[b.time]||0)+1});st.busy=cnt}
+async function loadBusy(date){st.busy=await FB.busySlots(date)}
 async function loadOffers(){try{st.offers=await FB.getOffers()}catch(e){st.offers=[]}if(st.step===1)render()}
 async function loadReviews(){try{st.reviews=await FB.listReviews()}catch(e){st.reviews=st.reviews||[]}if(st.step===1)render()}
 async function loadServices(){try{const v=await FB.getServices();if(v)st.services=v}catch(e){}if(st.step===1)render()}
@@ -57,13 +57,13 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   $('#back').onclick=()=>{st.step=2;render()};
   $('#confirm').onclick=submit;
  }else{
-  const bank=st.pay==='bank'?`<br><b>تحويل بنكي</b> — سيتم تأكيد حجزك بعد مراجعة الإيصال`:'<br>الدفع عند الوصول';
+  const bank=`<br><b>تحويل بنكي</b> — سيتم تأكيد حجزك بعد مراجعة الإيصال`;
   a.innerHTML=`<div class="card ok"><div class="big">🌸</div><h2>تم استلام حجزك!</h2><div class="ref">${st.ref}</div>
   <p class="sum">${st.svcs.map(s=>`${esc(s.n)} — ${s.p} ${C.currency}`).join('<br>')}<br>الموعد: <b>${st.date}</b> الساعة <b>${st.time}</b><br>الاسم: <b>${esc(st.name)}</b><br>الإجمالي: <b>${total()} ${C.currency}</b>${bank}</p>
   <p class="note">احتفظي برقم الحجز، وهنتواصل معكِ للتأكيد إن لزم.</p>
   <a class="btn wa" id="wasend" href="${waLink()}" target="_blank" rel="noopener">📲 أرسلي تأكيد الحجز واتساب للصالون</a></div>
   <button class="btn" id="again">حجز موعد آخر</button>`;
-  $('#again').onclick=()=>{Object.assign(st,{svcs:[],date:null,time:null,step:0,ref:null,receipt:'',pay:'arrival'});render()};
+  $('#again').onclick=()=>{Object.assign(st,{svcs:[],date:null,time:null,step:0,ref:null,receipt:'',pay:'bank'});render()};
  }
 }
 function reviewsCard(){
@@ -126,10 +126,9 @@ function bindAcct(u){
    if(!/^(?:\+?9665\d{8}|05\d{8})$/.test(ph)){m.innerHTML='<div class="err">رقم الجوال غير صحيح</div>';return}
    if(!/^\d{4}$/.test(pn)){m.innerHTML='<div class="err">الرقم السري 4 أرقام</div>';return}
    m.innerHTML='<div class="note">…جاري التحقق</div>';
-   try{const rec=await FB.getUser(ph);const h=await sha(pn);
-    if(!rec||rec.pin!==h){m.innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>';return}
-    setUser({phone:ph,name:rec.name});st.name=rec.name;render();
-   }catch(e){m.innerHTML='<div class="err">تعذر الاتصال — حاولي مرة أخرى</div>'}}}
+   try{const rec=await FB.custSignIn(ph,pn);
+    setUser({uid:rec.uid,phone:ph,name:rec.name||st.name});st.name=rec.name||st.name;render();
+   }catch(e){m.innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>'}}}
  if(st.acct==='new'){$('#nnm').oninput=e=>st.name=e.target.value;$('#nph').oninput=e=>st.phone=e.target.value;
   $('#donew').onclick=async()=>{const m=$('#acctmsg');const ph=st.phone.replace(/[\s-]/g,'');const p1=$('#npn').value.trim(),p2=$('#npn2').value.trim();
    if(st.name.trim().length<2){m.innerHTML='<div class="err">من فضلك اكتبي الاسم</div>';return}
@@ -137,17 +136,15 @@ function bindAcct(u){
    if(!/^\d{4}$/.test(p1)){m.innerHTML='<div class="err">الرقم السري 4 أرقام</div>';return}
    if(p1!==p2){m.innerHTML='<div class="err">الرقمان السريان غير متطابقين</div>';return}
    m.innerHTML='<div class="note">…جاري إنشاء الحساب</div>';
-   try{const ex=await FB.getUser(ph);
-    if(ex){m.innerHTML='<div class="err">هذا الرقم مسجل من قبل — سجّلي دخولك</div>';return}
-    await FB.setUser(ph,st.name.trim(),await sha(p1));setUser({phone:ph,name:st.name.trim()});render();
-   }catch(e){m.innerHTML='<div class="err">تعذر الاتصال — حاولي مرة أخرى</div>'}}}
+   try{const rec=await FB.custSignUp(ph,st.name.trim(),p1);
+    setUser({uid:rec.uid,phone:ph,name:st.name.trim()});render();
+   }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'هذا الرقم مسجل من قبل — سجّلي دخولك':'تعذر إنشاء الحساب — حاولي مرة أخرى')+'</div>'}}}
 }
 function payCard(){
  const b=C.bank||{};
  return`<div class="card"><h2>طريقة الدفع</h2>
  <div class="pay">
-  <div class="${st.pay==='arrival'?'on':''}" id="p1">الدفع عند الوصول<small>ادفعي في الصالون</small></div>
-  <div class="${st.pay==='bank'?'on':''}" id="p2">تحويل بنكي<small>حوّلي وأرفقي الإيصال</small></div>
+  <div class="on" id="p2">تحويل بنكي<small>حوّلي وأرفقي الإيصال</small></div>
   <div class="dis">دفع إلكتروني<small>قريبًا</small></div>
  </div>
  ${st.pay==='bank'?`<div class="bank">
@@ -160,8 +157,7 @@ function payCard(){
  </div>`:''}</div>`;
 }
 function bindPay(){
- $('#p1').onclick=()=>{st.pay='arrival';render()};
- $('#p2').onclick=()=>{st.pay='bank';render()};
+ if($('#p2'))$('#p2').onclick=()=>{st.pay='bank';render()};
  if(st.pay==='bank'){
   const cp=(id,txt)=>{$(id).onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt);$(id).textContent='تم ✓';setTimeout(()=>{if($(id))$(id).textContent='نسخ'},1500)}};
   cp('#cp1',C.bank.account);cp('#cp2',C.bank.iban);
@@ -173,7 +169,7 @@ function bindPay(){
    }catch(err){st.receipt='';$('#rcptprev').innerHTML='<div class="err">تعذرت قراءة الصورة</div>'}};
  }
 }
-function waLink(){const pay=st.pay==='bank'?'تحويل بنكي':'الدفع عند الوصول';
+function waLink(){const pay='تحويل بنكي';
  const lines=st.svcs.map(s=>'- '+s.n+' ('+s.p+' '+C.currency+')').join('\n');
  const t=`حجز جديد ${st.ref}\nالخدمات:\n${lines}\nالإجمالي: ${total()} ${C.currency}\nالاسم: ${st.name}\nالجوال: ${st.phone}\nالموعد: ${st.date} الساعة ${st.time}\nالدفع: ${pay}`;
  return'https://wa.me/'+C.ownerWa+'?text='+encodeURIComponent(t)}
@@ -208,10 +204,13 @@ async function submit(){
   await loadBusy(st.date);
   const nf=st.svcs.filter(s=>s.cat!=='لياقة').length;
   if((st.busy[st.time]||0)+nf>C.capacity){err.innerHTML='<div class="err">للأسف هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد الحجز';st.step=2;render();return}
-  const grp=Date.now().toString(36);let first=null;
-  for(const s of st.svcs){const id=await FB.create({name:st.name.trim(),phone:ph,service:s.n,serviceCode:s.c,cat:s.cat||'',price:s.p,date:st.date,time:st.time,pay:st.pay,receipt:st.receipt,grp});first=first||id}
-  st.ref='BC-'+first.slice(0,6).toUpperCase();st.step=4;render();window.scrollTo(0,0);
- }catch(e){err.innerHTML='<div class="err">حدث خطأ أثناء الحجز — حاولي مرة أخرى</div>';btn.disabled=false;btn.textContent='تأكيد الحجز'}
+  const grp=Date.now().toString(36);
+  const rows=st.svcs.map(s=>({name:st.name.trim(),phone:ph,service:s.n,serviceCode:s.c,cat:s.cat||'',price:s.p,date:st.date,time:st.time,pay:'bank',receipt:st.receipt,grp}));
+  await FB.createMany(rows,st.date,st.time);
+  st.ref='BC-'+grp.toUpperCase();st.step=4;render();window.scrollTo(0,0);
+ }catch(e){
+  if(e&&e.message==='slot_full'){err.innerHTML='<div class="err">للأسف هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد الحجز';st.step=2;render();return}
+  err.innerHTML='<div class="err">حدث خطأ أثناء الحجز — حاولي مرة أخرى</div>';btn.disabled=false;btn.textContent='تأكيد الحجز'}
 }
 render();loadOffers();loadServices();loadReviews();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

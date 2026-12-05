@@ -1,28 +1,98 @@
-// طبقة Firestore REST — بدون SDK (وضع الاختبار: مفتاح API فقط)
+// طبقة Firestore + Firebase Auth عبر REST — بدون SDK
 window.BCFB=(function(){
-const PID='beauty-center-9ea55',KEY='AIzaSyBNl5VQKROndCfSU_rJkBsPnDnozosGLNs';
+const KEY='AIzaSyBNl5VQKROndCfSU_rJkBsPnDnozosGLNs';
 const BASE='https://firestore.googleapis.com/v1/projects/beauty-center-9ea55/databases/(default)/documents';
+const DOCS='projects/beauty-center-9ea55/databases/(default)/documents';
+const AUTH='https://identitytoolkit.googleapis.com/v1/accounts';
 const enc=v=>({stringValue:String(v)});
-function doc(b){return{fields:{name:enc(b.name),phone:enc(b.phone),service:enc(b.service),serviceCode:enc(b.serviceCode||''),cat:enc(b.cat||''),grp:enc(b.grp||''),price:{integerValue:String(b.price)},date:enc(b.date),time:enc(b.time),pay:enc(b.pay),receipt:enc(b.receipt||''),status:enc(b.status||'new'),created:enc(b.created||new Date().toISOString())}}}
+// ---------- المصادقة ----------
+function sess(){try{return JSON.parse(sessionStorage.getItem('bc_auth')||'null')}catch(e){return null}}
+function saveSess(a){if(a)sessionStorage.setItem('bc_auth',JSON.stringify(a));else sessionStorage.removeItem('bc_auth')}
+async function signIn(email,password){
+ const r=await fetch(AUTH+':signInWithPassword?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'auth');
+ const a={uid:j.localId,idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000-60000};saveSess(a);return a}
+async function signUp(email,password){
+ const r=await fetch(AUTH+':signUp?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'signup');
+ return{uid:j.localId,idToken:j.idToken,refreshToken:j.refreshToken}}
+async function token(){
+ const a=sess();if(!a)throw new Error('no session');
+ if(Date.now()<a.exp)return a.idToken;
+ const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)});
+ const j=await r.json();if(!r.ok){saveSess(null);throw new Error('refresh')}
+ const na={uid:j.user_id,idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000-60000};saveSess(na);return na.idToken}
+async function afetch(url,opt){
+ opt=opt||{};opt.headers=Object.assign({},opt.headers,{Authorization:'Bearer '+await token()});
+ let r=await fetch(url,opt);
+ if(r.status===401){saveSess(null)}
+ return r}
+function staffEmail(u){u=String(u).toLowerCase();return u.includes('@')?u:u+'@staff.beautycenter.app'}
+function custEmail(phone){const d=String(phone).replace(/\D/g,'');return 'c'+d+'@cust.beautycenter.app'}
+function custPass(pin){return 'bc'+String(pin)+'!x'}
+// ---------- الحجوزات ----------
+function bdoc(b){return{name:enc(b.name),phone:enc(b.phone),service:enc(b.service),serviceCode:enc(b.serviceCode||''),cat:enc(b.cat||''),grp:enc(b.grp||''),price:{integerValue:String(b.price)},date:enc(b.date),time:enc(b.time),pay:enc('bank'),receipt:enc(b.receipt||''),status:enc(b.status||'new'),created:enc(b.created||new Date().toISOString())}}
 function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.name||{}).stringValue||'',phone:(f.phone||{}).stringValue||'',service:(f.service||{}).stringValue||'',serviceCode:(f.serviceCode||{}).stringValue||'',cat:(f.cat||{}).stringValue||'',grp:(f.grp||{}).stringValue||'',price:+((f.price||{}).integerValue||0),date:(f.date||{}).stringValue||'',time:(f.time||{}).stringValue||'',pay:(f.pay||{}).stringValue||'',receipt:(f.receipt||{}).stringValue||'',status:(f.status||{}).stringValue||'new',created:(f.created||{}).stringValue||''}}
-async function list(){const r=await fetch(BASE+'/bc_bookings?key='+KEY+'&pageSize=1000');if(r.status===404)return[];const j=await r.json();return(j.documents||[]).map(dec)}
-async function create(b){const r=await fetch(BASE+'/bc_bookings?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc(b))});if(!r.ok)throw new Error('create failed');const j=await r.json();return j.name.split('/').pop()}
-async function setStatus(id,status){const r=await fetch(BASE+'/bc_bookings/'+id+'?key='+KEY+'&updateMask.fieldPaths=status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:enc(status)}})});if(!r.ok)throw new Error('update failed')}
-async function del(id){const r=await fetch(BASE+'/bc_bookings/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('delete failed')}
-// حسابات الزبونات (رقم الجوال + رقم سري)
-async function getUser(phone){const r=await fetch(BASE+'/bc_users/'+encodeURIComponent(phone)+'?key='+KEY);if(r.status===404)return null;const d=await r.json();return{name:(d.fields.name||{}).stringValue||'',pin:(d.fields.pin||{}).stringValue||''}}
-async function setUser(phone,name,pinHash){const r=await fetch(BASE+'/bc_users/'+encodeURIComponent(phone)+'?key='+KEY+'&updateMask.fieldPaths=name&updateMask.fieldPaths=pin',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),pin:enc(pinHash)}})});if(!r.ok)throw new Error('user failed')}
-// عروض اليوم (وثيقة واحدة يحررها المالك)
+async function list(){const r=await afetch(BASE+'/bc_bookings?key='+KEY+'&pageSize=1000');if(!r.ok)throw new Error('list');const j=await r.json();return(j.documents||[]).map(dec)}
+function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+// إنشاء مجموعة حجوزات + عداد الموعد في معاملة واحدة ذرّية
+async function createMany(bookings,date,time){
+ const nf=bookings.filter(b=>b.cat!=='لياقة').length;
+ const writes=bookings.map(b=>({update:{name:DOCS+'/bc_bookings/'+rid(),fields:bdoc(b)}}));
+ if(nf>0)writes.push({transform:{document:DOCS+'/bc_slots/'+date+'_'+time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(nf)}}]}});
+ const r=await fetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
+ if(!r.ok)throw new Error(r.status===403?'slot_full':'create failed')}
+// عدادات المواعيد (قراءة عامة) — { 'HH:MM': n }
+async function busySlots(date){
+ const r=await fetch(BASE+'/bc_slots?key='+KEY+'&pageSize=1000');if(!r.ok)throw new Error('slots');
+ const j=await r.json();const out={};
+ (j.documents||[]).forEach(d=>{const id=d.name.split('/').pop();const p=id.split('_');if(p[0]===date)out[p[1].slice(0,2)+':'+p[1].slice(2)]=+((d.fields.count||{}).integerValue||0)});
+ return out}
+// تغيير حالة حجز مع تعديل عداد الموعد (إلغاء يحرر المقعد)
+async function setStatus(b,status){
+ const writes=[{update:{name:DOCS+'/bc_bookings/'+b.id,fields:{status:enc(status)}},updateMask:{fieldPaths:['status']},currentDocument:{exists:true}}];
+ let delta=0;
+ if(b.cat!=='لياقة'){
+  if(status==='cancelled'&&b.status!=='cancelled')delta=-1;
+  else if(status!=='cancelled'&&b.status==='cancelled')delta=1;
+ }
+ if(delta)writes.push({transform:{document:DOCS+'/bc_slots/'+b.date+'_'+b.time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(delta)}}]}});
+ const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
+ if(!r.ok)throw new Error('update failed')}
+async function del(id){const r=await afetch(BASE+'/bc_bookings/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('delete failed')}
+// ---------- حسابات العميلات ----------
+async function custSignUp(phone,name,pin){
+ const a=await signUp(custEmail(phone),custPass(pin));
+ const r=await fetch(BASE+'/bc_users/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.idToken},body:JSON.stringify({fields:{name:enc(name),phone:enc(phone)}})});
+ if(!r.ok)throw new Error('profile');
+ return{uid:a.uid,name,phone}}
+async function custSignIn(phone,pin){
+ const a=await signIn(custEmail(phone),custPass(pin));
+ const r=await fetch(BASE+'/bc_users/'+a.uid+'?key='+KEY,{headers:{Authorization:'Bearer '+a.idToken}});
+ if(!r.ok)throw new Error('profile');
+ const d=await r.json();saveSess(null);
+ return{uid:a.uid,name:(d.fields.name||{}).stringValue||'',phone:(d.fields.phone||{}).stringValue||phone}}
+// ---------- الموظفين والمدير ----------
+async function staffSignIn(username,password){
+ const a=await signIn(staffEmail(username),password);
+ const r=await fetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{headers:{Authorization:'Bearer '+a.idToken}});
+ if(!r.ok){saveSess(null);throw new Error('not staff')}
+ const d=await r.json();
+ return{uid:a.uid,name:(d.fields.name||{}).stringValue||username,role:(d.fields.role||{}).stringValue||'staff'}}
+async function addStaff(username,name,password){
+ const a=await signUp(staffEmail(username),password);
+ const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),role:enc('staff'),username:enc(username)}})});
+ if(!r.ok)throw new Error('staff doc');
+ return a.uid}
+async function listStaff(){const r=await afetch(BASE+'/bc_staff?key='+KEY+'&pageSize=200');if(!r.ok)throw new Error('staff list');const j=await r.json();return(j.documents||[]).map(d=>({uid:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',role:(d.fields.role||{}).stringValue||'staff',username:(d.fields.username||{}).stringValue||''}))}
+async function delStaff(uid){const r=await afetch(BASE+'/bc_staff/'+uid+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del staff')}
+// ---------- العروض والخدمات والتقييمات ----------
 async function getOffers(){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY);if(r.status===404)return[];const d=await r.json();const v=((d.fields.items||{}).arrayValue||{}).values||[];return v.map(x=>x.stringValue||'')}
-async function setOffers(items){const r=await fetch(BASE+'/bc_meta/offers?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{items:{arrayValue:{values:items.map(enc)}}}})});if(!r.ok)throw new Error('offers failed')}
+async function setOffers(items){const r=await afetch(BASE+'/bc_meta/offers?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{items:{arrayValue:{values:items.map(enc)}}}})});if(!r.ok)throw new Error('offers failed')}
 async function getServices(){const r=await fetch(BASE+'/bc_meta/services?key='+KEY);if(r.status===404)return null;const d=await r.json();const s=(d.fields.json||{}).stringValue||'';try{const v=JSON.parse(s);return Array.isArray(v)&&v.length?v:null}catch(e){return null}}
-async function setServices(jsonStr){const r=await fetch(BASE+'/bc_meta/services?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:enc(jsonStr)}})});if(!r.ok)throw new Error('services failed')}
-async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(r.status===404)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
+async function setServices(jsonStr){const r=await afetch(BASE+'/bc_meta/services?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:enc(jsonStr)}})});if(!r.ok)throw new Error('services failed')}
+async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(!r.ok)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
 async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
-async function delReview(id){const r=await fetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
-async function getStaff(u){const r=await fetch(BASE+'/bc_staff/'+encodeURIComponent(u)+'?key='+KEY);if(r.status===404)return null;const d=await r.json();return{name:(d.fields.name||{}).stringValue||'',pin:(d.fields.pin||{}).stringValue||''}}
-async function setStaff(u,name,pinHash){const r=await fetch(BASE+'/bc_staff/'+encodeURIComponent(u)+'?key='+KEY+'&updateMask.fieldPaths=name&updateMask.fieldPaths=pin',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),pin:enc(pinHash)}})});if(!r.ok)throw new Error('staff failed')}
-async function listStaff(){const r=await fetch(BASE+'/bc_staff?key='+KEY+'&pageSize=200');if(r.status===404)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||''}))}
-async function delStaff(u){const r=await fetch(BASE+'/bc_staff/'+encodeURIComponent(u)+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del staff failed')}
-return{list,create,setStatus,del,getUser,setUser,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,getStaff,setStaff,listStaff,delStaff};
+async function delReview(id){const r=await afetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
+return{list,createMany,setStatus,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
 })();

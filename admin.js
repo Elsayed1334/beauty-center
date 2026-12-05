@@ -10,29 +10,28 @@ function role(){return sessionStorage.getItem('bc_role')}
 function pin(){
  $('#app').innerHTML=`<div class="card pinbox"><h2>تسجيل الدخول</h2>
  <div class="tabs3"><button class="${loginTab==='admin'?'on':''}" data-l="admin">المدير</button><button class="${loginTab==='staff'?'on':''}" data-l="staff">الموظفين</button></div>
- ${loginTab==='admin'?`<input type="tel" id="pin" placeholder="رمز المدير ••••" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px">`
- :`<input type="text" id="sun" placeholder="اسم المستخدم" dir="ltr" style="text-align:right"><input type="password" id="spn" placeholder="الرقم السري" inputmode="numeric" dir="ltr" style="text-align:center;font-size:20px;letter-spacing:4px">`}
+ ${loginTab==='admin'?`<input type="password" id="pin" placeholder="كلمة مرور المدير" dir="ltr" style="text-align:center;font-size:20px">`
+ :`<input type="text" id="sun" placeholder="اسم المستخدم" dir="ltr" style="text-align:right"><input type="password" id="spn" placeholder="كلمة المرور" dir="ltr" style="text-align:center;font-size:20px">`}
  <button class="btn" id="go">دخول</button><div id="err"></div></div>`;
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{loginTab=b.dataset.l;pin()});
  $('#go').onclick=async()=>{
-  if(loginTab==='admin'){
-   if($('#pin').value===C.adminPin){sessionStorage.setItem('bc_role','admin');render()}
-   else $('#err').innerHTML='<div class="err">رمز غير صحيح</div>';
-  }else{
-   const u=$('#sun').value.trim(),p=$('#spn').value.trim();
-   if(!u||!p){$('#err').innerHTML='<div class="err">اكتب اسم المستخدم والرقم السري</div>';return}
-   $('#err').innerHTML='<div class="note">…جاري التحقق</div>';
-   try{const rec=await FB.getStaff(u);
-    if(!rec||rec.pin!==await sha(p)){$('#err').innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>';return}
-    sessionStorage.setItem('bc_role','staff');sessionStorage.setItem('bc_staff_name',rec.name||u);view='bookings';render();
-   }catch(e){$('#err').innerHTML='<div class="err">تعذر الاتصال</div>'}
-  }
+  const id=loginTab==='admin'?'admin@beautycenter.app':$('#sun').value.trim();
+  const pw=loginTab==='admin'?$('#pin').value:$('#spn').value;
+  if(!pw||(loginTab!=='admin'&&!id)){$('#err').innerHTML='<div class="err">اكتب بيانات الدخول</div>';return}
+  $('#err').innerHTML='<div class="note">…جاري التحقق</div>';
+  try{
+   const me=await FB.staffSignIn(id,pw);
+   if(loginTab==='admin'&&me.role!=='admin'){FB.logout();$('#err').innerHTML='<div class="err">هذا الحساب ليس مديرًا</div>';return}
+   sessionStorage.setItem('bc_role',me.role==='admin'?'admin':'staff');
+   sessionStorage.setItem('bc_staff_name',me.name);
+   view='bookings';render();
+  }catch(e){FB.logout();$('#err').innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>'}
  };
  $('#go').onkeydown=null;
  const last=$('#app input:last-of-type');
  document.querySelectorAll('#app input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('#go').click()});
 }
-function logout(){sessionStorage.removeItem('bc_role');sessionStorage.removeItem('bc_staff_name');view='bookings';render()}
+function logout(){FB.logout();sessionStorage.removeItem('bc_role');sessionStorage.removeItem('bc_staff_name');view='bookings';render()}
 async function offersCard(){
  let cur=[];
  try{cur=await FB.getOffers()}catch(e){}
@@ -66,7 +65,7 @@ async function render(){
  if(!rows.length){$('#list').innerHTML='<div class="empty">لا توجد حجوزات هنا بعد 🌸</div>';return}
  $('#list').innerHTML=rows.map(b=>{const s=ST[b.status]||ST.new;
   const tel=b.phone.replace(/^05/,'9665');
-  const pay=b.pay==='bank'?'تحويل بنكي':'الدفع عند الوصول';
+  const pay='تحويل بنكي';
   const rcpt=b.receipt?`<img class="rcptthumb" data-full="${b.id}" src="${b.receipt}" alt="إيصال التحويل">`:'';
   return`<div class="bk" data-id="${b.id}"><div class="top"><span class="svc2">${esc(b.service)}</span><span class="badge ${s[1]}">${s[0]}</span></div>
   <div class="when">📅 ${b.date} — 🕐 ${b.time}</div>
@@ -74,7 +73,7 @@ async function render(){
   ${rcpt}
   <div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
   <select data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>`}).join('');
- document.querySelectorAll('.bk select').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;try{await FB.setStatus(sel.dataset.id,sel.value)}catch(e){alert('تعذر التحديث')}render()});
+ document.querySelectorAll('.bk select').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.rcptthumb').forEach(img=>img.onclick=()=>{
   const ov=document.createElement('div');ov.className='lightbox';ov.innerHTML=`<img src="${img.src}" alt="إيصال التحويل">`;
   ov.onclick=()=>ov.remove();document.body.appendChild(ov);
@@ -177,37 +176,27 @@ async function usersView(){
  let staff=[];
  try{staff=await FB.listStaff()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
  B.innerHTML=`<div class="card"><h2>👥 حسابات الموظفين</h2>
- <div class="note">الموظف يدخل برقم سري واسم مستخدم ويشوف الحجوزات فقط — بدون صلاحيات المدير.</div>
- ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.id)})</span></b><button class="mini rst" data-u="${esc(u.id)}">تغيير الرقم السري</button><button class="mini del" data-u="${esc(u.id)}">حذف</button></div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
+ <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف: احذف حسابه وأضفه من جديد.</div>
+ ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':''}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
  <input type="text" id="nu" placeholder="اسم المستخدم (إنجليزي أو أرقام)" dir="ltr" style="text-align:right">
  <input type="text" id="nn" placeholder="اسم الموظف">
- <input type="password" id="np" placeholder="رقم سري (4 أرقام)" inputmode="numeric" maxlength="4" dir="ltr" style="text-align:center">
+ <input type="password" id="np" placeholder="كلمة مرور (6 أحرف أو أكثر)" dir="ltr" style="text-align:center">
  <button class="btn" id="addstaff">إضافة الموظف</button><div id="staffmsg"></div></div>`;
  $('#addstaff').onclick=async()=>{
-  const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value.trim();
+  const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value;
   const m=$('#staffmsg');
   if(!/^[A-Za-z0-9_.-]{2,30}$/.test(u)){m.innerHTML='<div class="err">اسم المستخدم: حروف إنجليزية أو أرقام فقط (2-30)</div>';return}
   if(n.length<2){m.innerHTML='<div class="err">اكتب اسم الموظف</div>';return}
-  if(!/^\d{4}$/.test(p)){m.innerHTML='<div class="err">الرقم السري 4 أرقام</div>';return}
+  if(p.length<6){m.innerHTML='<div class="err">كلمة المرور 6 أحرف أو أكثر</div>';return}
   $('#addstaff').disabled=true;
   try{
-   const ex=await FB.getStaff(u);
-   if(ex){m.innerHTML='<div class="err">اسم المستخدم مستخدم من قبل</div>';$('#addstaff').disabled=false;return}
-   await FB.setStaff(u,n,await sha(p));usersView();
-  }catch(e){m.innerHTML='<div class="err">تعذر الحفظ</div>';$('#addstaff').disabled=false}
+   await FB.addStaff(u,n,p);usersView();
+  }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'اسم المستخدم مستخدم من قبل':'تعذر الحفظ')+'</div>';$('#addstaff').disabled=false}
  };
  document.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
   if(!confirm('حذف هذا الموظف؟'))return;
   b.disabled=true;try{await FB.delStaff(b.dataset.u)}catch(e){alert('تعذر الحذف')}usersView();
- });
- document.querySelectorAll('.rst').forEach(b=>b.onclick=async()=>{
-  const p=prompt('الرقم السري الجديد (4 أرقام) لـ '+b.dataset.u);
-  if(p===null)return;
-  if(!/^\d{4}$/.test(p.trim())){alert('الرقم السري 4 أرقام');return}
-  b.disabled=true;
-  try{const rec=await FB.getStaff(b.dataset.u);await FB.setStaff(b.dataset.u,(rec&&rec.name)||b.dataset.u,await sha(p.trim()))}catch(e){alert('تعذر التحديث')}
-  usersView();
  });
 }
 render();
