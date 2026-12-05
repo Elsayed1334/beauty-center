@@ -23,8 +23,9 @@ function pin(){
   try{
    const me=await FB.staffSignIn(id,pw);
    if(loginTab==='admin'&&me.role!=='admin'){FB.logout();$('#err').innerHTML='<div class="err">هذا الحساب ليس مديرًا</div>';return}
-   sessionStorage.setItem('bc_role',me.role==='admin'?'admin':'staff');
+   sessionStorage.setItem('bc_role',me.role||'staff');
    sessionStorage.setItem('bc_staff_name',me.name);
+   sessionStorage.setItem('bc_worker_name',me.workerName||'');
    view='bookings';render();
   }catch(e){FB.logout();$('#err').innerHTML='<div class="err">بيانات الدخول غير صحيحة</div>'}
  };
@@ -43,11 +44,12 @@ async function offersCard(){
 async function render(){
  const r=role();
  if(!r){pin();return}
- const who=r==='staff'?`<div class="note" style="text-align:left">👤 ${esc(sessionStorage.getItem('bc_staff_name')||'')} (موظف) <button class="mini" id="lout">خروج</button></div>`:`<div class="note" style="text-align:left">👤 المدير <button class="mini" id="lout">خروج</button></div>`;
+ const rlbl=r==='admin'?'المدير':(r==='worker'?'عاملة':'موظف');
+ const who=r==='admin'?`<div class="note" style="text-align:left">👤 المدير <button class="mini" id="lout">خروج</button></div>`:`<div class="note" style="text-align:left">👤 ${esc(sessionStorage.getItem('bc_staff_name')||'')} (${rlbl}) <button class="mini" id="lout">خروج</button></div>`;
  const tabs=r==='admin'
   ?`<button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button><button class="${view==='reviews'?'on':''}" data-v="reviews">التقييمات</button><button class="${view==='users'?'on':''}" data-v="users">المستخدمين</button><button class="${view==='workers'?'on':''}" data-v="workers">العاملات</button>`
   :`<button class="on" data-v="bookings">الحجوزات</button>`;
- if(r==='staff'&&view!=='bookings')view='bookings';
+ if(r!=='admin'&&view!=='bookings')view='bookings';
  $('#app').innerHTML=who+`<div class="tabs">${tabs}</div><div id="body"></div>`;
  $('#lout').onclick=logout;
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
@@ -58,7 +60,7 @@ async function render(){
  $('#body').innerHTML=`<div class="tabs"><button class="${tab==='upcoming'?'on':''}" data-t="upcoming">القادمة</button><button class="${tab==='today'?'on':''}" data-t="today">اليوم</button><button class="${tab==='all'?'on':''}" data-t="all">الكل</button></div><div id="list"><div class="empty">…جاري التحميل</div></div>`;
  document.querySelectorAll('#body .tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
  let all;
- try{all=await FB.list()}catch(e){$('#list').innerHTML='<div class="err">تعذر تحميل الحجوزات — تأكد من الاتصال</div>';return}
+ try{all=r==='worker'?await FB.listWorker(sessionStorage.getItem('bc_worker_name')||''):await FB.list()}catch(e){$('#list').innerHTML='<div class="err">تعذر تحميل الحجوزات — تأكد من الاتصال</div>';return}
  let workers=null;
  try{workers=await FB.listWorkers();
   if(r==='admin'&&!workers.length){for(const w of DEFAULT_WORKERS)await FB.addWorker(w);workers=await FB.listWorkers()}
@@ -78,9 +80,12 @@ async function render(){
   <div class="when">📅 ${b.date} — 🕐 ${b.time}</div>
   <div class="who">👤 ${esc(b.name)} — ${b.price} ${C.currency} <span style="color:#a07077">(${pay})</span></div>
   ${rcpt}
-  <div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
+  ${r==='worker'
+   ?`<div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a></div>
+  <div class="who">👷‍♀️ العاملة: <b>${esc(b.worker||'—')}</b></div></div>`
+   :`<div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
   <select class="stsel" data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
-  <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${wnames.map(w=>`<option ${b.worker===w?'selected':''}>${esc(w)}</option>`).join('')}</select></div></div>`}).join('');
+  <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${wnames.map(w=>`<option ${b.worker===w?'selected':''}>${esc(w)}</option>`).join('')}</select></div></div>`}`}).join('');
  document.querySelectorAll('.bk select.stsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.bk select.wsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;try{await FB.setWorker(sel.dataset.id,sel.value)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.rcptthumb').forEach(img=>img.onclick=()=>{
@@ -207,7 +212,7 @@ async function usersView(){
  try{staff=await FB.listStaff()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
  B.innerHTML=`<div class="card"><h2>👥 حسابات الموظفين</h2>
  <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف آخر: احذف حسابه وأضفه من جديد. لتغيير كلمة مرورك أنت: استخدم النموذج بالأسفل.</div>
- ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':''}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
+ ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':(u.role==='worker'?' — عاملة':' — موظفة')}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
  <label style="display:block;margin:10px 0 4px;font-weight:700">1) اسم الموظف (يظهر في اللوحة)</label>
  <input type="text" id="nn" placeholder="مثال: إيمان" autocomplete="off">
@@ -216,7 +221,8 @@ async function usersView(){
  <label style="display:block;margin:10px 0 4px;font-weight:700">3) كلمة المرور (6 أحرف أو أكثر)</label>
  <input type="password" id="np" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
  <label style="display:block;margin:10px 0 4px;font-weight:700">4) الصلاحية</label>
- <select id="nrole" style="width:100%"><option value="staff">موظف — يشوف الحجوزات فقط</option><option value="admin">مدير — كل الصلاحيات</option></select>
+ <select id="nrole" style="width:100%"><option value="staff">موظفة مسئولة — تشوف كل الحجوزات</option><option value="worker">عاملة — تشوف حجوزاتها المعيّنة لها فقط</option><option value="admin">مدير — كل الصلاحيات</option></select>
+ <div id="wpick" style="display:none"><label style="display:block;margin:10px 0 4px;font-weight:700">5) اسمها من قائمة العاملات</label><select id="nwname" style="width:100%"></select></div>
  <button class="btn" id="addstaff">إضافة الموظف</button><div id="staffmsg"></div>
  <h3 style="margin-top:16px">تغيير كلمة مروري</h3>
  <label style="display:block;margin:10px 0 4px;font-weight:700">كلمة المرور الجديدة (6 أحرف أو أكثر)</label>
@@ -224,6 +230,11 @@ async function usersView(){
  <label style="display:block;margin:10px 0 4px;font-weight:700">تأكيد كلمة المرور الجديدة</label>
  <input type="password" id="myp2" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
  <button class="btn" id="chpw">تغيير كلمة المرور</button><div id="pwmsg"></div></div>`;
+ $('#nrole').onchange=async()=>{
+  const w=$('#nrole').value==='worker';
+  $('#wpick').style.display=w?'block':'none';
+  if(w){try{const ws=await FB.listWorkers();$('#nwname').innerHTML=ws.map(x=>`<option>${esc(x.name)}</option>`).join('')}catch(e){$('#nwname').innerHTML=''}}
+ };
  $('#addstaff').onclick=async()=>{
   const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value;
   const m=$('#staffmsg');
@@ -232,8 +243,10 @@ async function usersView(){
   if(p.length<6){m.innerHTML='<div class="err">حقل 3 — كلمة المرور فارغة أو أقل من 6 أحرف (اكتبها في حقل كلمة المرور وليس حقل الاسم)</div>';return}
   $('#addstaff').disabled=true;
   const rl=$('#nrole').value;
+  const wn=rl==='worker'?($('#nwname').value||''):'';
+  if(rl==='worker'&&!wn){m.innerHTML='<div class="err">حقل 5 — اختاري اسم العاملة من القائمة (أضيفيها أولًا من تبويب العاملات)</div>';return}
   try{
-   await FB.addStaff(u,n,p,rl);usersView();
+   await FB.addStaff(u,n,p,rl,wn);usersView();
   }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'اسم المستخدم مستخدم من قبل':'تعذر الحفظ')+'</div>';$('#addstaff').disabled=false}
  };
  $('#chpw').onclick=async()=>{

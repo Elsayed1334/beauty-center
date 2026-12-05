@@ -38,6 +38,12 @@ async function changePassword(newPw){
 // ---------- الحجوزات ----------
 function bdoc(b){return{name:enc(b.name),phone:enc(b.phone),service:enc(b.service),serviceCode:enc(b.serviceCode||''),cat:enc(b.cat||''),grp:enc(b.grp||''),price:{integerValue:String(b.price)},date:enc(b.date),time:enc(b.time),pay:enc('bank'),receipt:enc(b.receipt||''),status:enc(b.status||'new'),created:enc(b.created||new Date().toISOString())}}
 function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.name||{}).stringValue||'',phone:(f.phone||{}).stringValue||'',service:(f.service||{}).stringValue||'',serviceCode:(f.serviceCode||{}).stringValue||'',cat:(f.cat||{}).stringValue||'',grp:(f.grp||{}).stringValue||'',price:+((f.price||{}).integerValue||0),date:(f.date||{}).stringValue||'',time:(f.time||{}).stringValue||'',pay:(f.pay||{}).stringValue||'',receipt:(f.receipt||{}).stringValue||'',status:(f.status||{}).stringValue||'new',created:(f.created||{}).stringValue||'',worker:(f.worker||{}).stringValue||''}}
+// حجوزات عاملة واحدة فقط (استعلام مقيّد — القواعد تفرض نفس النطاق)
+async function listWorker(workerName){
+ const q={structuredQuery:{from:[{collectionId:'bc_bookings'}],where:{fieldFilter:{field:{fieldPath:'worker'},op:'EQUAL',value:{stringValue:workerName}}},limit:1000}};
+ const r=await afetch(BASE+':runQuery?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});
+ if(!r.ok)throw new Error('list');
+ const j=await r.json();return j.filter(x=>x.document).map(x=>dec(x.document))}
 async function list(){const r=await afetch(BASE+'/bc_bookings?key='+KEY+'&pageSize=1000');if(!r.ok)throw new Error('list');const j=await r.json();return(j.documents||[]).map(dec)}
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 // إنشاء مجموعة حجوزات + عداد الموعد في معاملة واحدة ذرّية
@@ -93,10 +99,12 @@ async function staffSignIn(username,password){
  const r=await fetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{headers:{Authorization:'Bearer '+a.idToken}});
  if(!r.ok){saveSess(null);throw new Error('not staff')}
  const d=await r.json();
- return{uid:a.uid,name:(d.fields.name||{}).stringValue||username,role:(d.fields.role||{}).stringValue||'staff'}}
-async function addStaff(username,name,password,role){
+ return{uid:a.uid,name:(d.fields.name||{}).stringValue||username,role:(d.fields.role||{}).stringValue||'staff',workerName:(d.fields.workerName||{}).stringValue||''}}
+async function addStaff(username,name,password,role,workerName){
  const a=await signUp(staffEmail(username),password);
- const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),role:enc(role==='admin'?'admin':'staff'),username:enc(username)}})});
+ const f={name:enc(name),role:enc(role||'staff'),username:enc(username)};
+ if(role==='worker'&&workerName)f.workerName=enc(workerName);
+ const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})});
  if(!r.ok)throw new Error('staff doc');
  return a.uid}
 async function listStaff(){const r=await afetch(BASE+'/bc_staff?key='+KEY+'&pageSize=200');if(!r.ok)throw new Error('staff list');const j=await r.json();return(j.documents||[]).map(d=>({uid:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',role:(d.fields.role||{}).stringValue||'staff',username:(d.fields.username||{}).stringValue||''}))}
@@ -109,5 +117,5 @@ async function setServices(jsonStr){const r=await afetch(BASE+'/bc_meta/services
 async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(!r.ok)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
 async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
 async function delReview(id){const r=await afetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
-return{list,createMany,setStatus,setWorker,listWorkers,addWorker,delWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,changePassword,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
+return{list,listWorker,createMany,setStatus,setWorker,listWorkers,addWorker,delWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,changePassword,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
 })();
