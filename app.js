@@ -202,8 +202,7 @@ async function submit(){
  btn.disabled=true;btn.textContent='…جاري تأكيد الحجز';
  try{
   await loadBusy(st.date);
-  const nf=st.svcs.filter(s=>s.cat!=='لياقة').length;
-  if((st.busy[st.time]||0)+nf>C.capacity){err.innerHTML='<div class="err">للأسف هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد الحجز';st.step=2;render();return}
+  if((st.busy[st.time]||0)>=1){err.innerHTML='<div class="err">للأسف هذا الموعد اكتمل — اختاري موعدًا آخر</div>';btn.disabled=false;btn.textContent='تأكيد الحجز';st.step=2;render();return}
   const grp=Date.now().toString(36);
   const rows=st.svcs.map(s=>({name:st.name.trim(),phone:ph,service:s.n,serviceCode:s.c,cat:s.cat||'',price:s.p,date:st.date,time:st.time,pay:'bank',receipt:st.receipt,grp}));
   await FB.createMany(rows,st.date,st.time);

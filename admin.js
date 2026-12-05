@@ -73,7 +73,7 @@ async function render(){
   ${rcpt}
   <div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
   <select data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>`}).join('');
- document.querySelectorAll('.bk select').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value)}catch(e){alert('تعذر التحديث')}render()});
+ document.querySelectorAll('.bk select').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.rcptthumb').forEach(img=>img.onclick=()=>{
   const ov=document.createElement('div');ov.className='lightbox';ov.innerHTML=`<img src="${img.src}" alt="إيصال التحويل">`;
   ov.onclick=()=>ov.remove();document.body.appendChild(ov);

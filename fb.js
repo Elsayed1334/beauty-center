@@ -36,10 +36,10 @@ function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.n
 async function list(){const r=await afetch(BASE+'/bc_bookings?key='+KEY+'&pageSize=1000');if(!r.ok)throw new Error('list');const j=await r.json();return(j.documents||[]).map(dec)}
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 // إنشاء مجموعة حجوزات + عداد الموعد في معاملة واحدة ذرّية
+// المجموعة (زبونة واحدة) تشغل الموعد مرة واحدة مهما كان عدد خدماتها
 async function createMany(bookings,date,time){
- const nf=bookings.filter(b=>b.cat!=='لياقة').length;
  const writes=bookings.map(b=>({update:{name:DOCS+'/bc_bookings/'+rid(),fields:bdoc(b)}}));
- if(nf>0)writes.push({transform:{document:DOCS+'/bc_slots/'+date+'_'+time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(nf)}}]}});
+ writes.push({transform:{document:DOCS+'/bc_slots/'+date+'_'+time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:'1'}}]}});
  const r=await fetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
  if(!r.ok)throw new Error(r.status===403?'slot_full':'create failed')}
 // عدادات المواعيد (قراءة عامة) — { 'HH:MM': n }
@@ -49,13 +49,13 @@ async function busySlots(date){
  (j.documents||[]).forEach(d=>{const id=d.name.split('/').pop();const p=id.split('_');if(p[0]===date)out[p[1].slice(0,2)+':'+p[1].slice(2)]=+((d.fields.count||{}).integerValue||0)});
  return out}
 // تغيير حالة حجز مع تعديل عداد الموعد (إلغاء يحرر المقعد)
-async function setStatus(b,status){
+// all = كل الحجوزات المعروضة، لمعرفة ما إن كان للحجز أشقاء في نفس المجموعة والموعد
+async function setStatus(b,status,all){
  const writes=[{update:{name:DOCS+'/bc_bookings/'+b.id,fields:{status:enc(status)}},updateMask:{fieldPaths:['status']},currentDocument:{exists:true}}];
  let delta=0;
- if(b.cat!=='لياقة'){
-  if(status==='cancelled'&&b.status!=='cancelled')delta=-1;
-  else if(status!=='cancelled'&&b.status==='cancelled')delta=1;
- }
+ const sibs=(all||[b]).filter(x=>x.id!==b.id&&x.grp===b.grp&&x.date===b.date&&x.time===b.time&&x.status!=='cancelled');
+ if(status==='cancelled'&&b.status!=='cancelled'&&!sibs.length)delta=-1;
+ else if(status!=='cancelled'&&b.status==='cancelled'&&!sibs.length)delta=1;
  if(delta)writes.push({transform:{document:DOCS+'/bc_slots/'+b.date+'_'+b.time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(delta)}}]}});
  const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
  if(!r.ok)throw new Error('update failed')}
