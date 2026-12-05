@@ -30,6 +30,11 @@ async function afetch(url,opt){
 function staffEmail(u){u=String(u).toLowerCase();return u.includes('@')?u:u+'@staff.beautycenter.app'}
 function custEmail(phone){const d=String(phone).replace(/\D/g,'');return 'c'+d+'@cust.beautycenter.app'}
 function custPass(pin){return 'bc'+String(pin)+'!x'}
+// تغيير كلمة مرور الحساب الحالي (مدير أو موظف)
+async function changePassword(newPw){
+ const r=await fetch(AUTH+':update?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await token(),password:newPw,returnSecureToken:true})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'pw');
+ const a=sess();saveSess({uid:j.localId||a.uid,idToken:j.idToken,refreshToken:j.refreshToken||a.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000-60000})}
 // ---------- الحجوزات ----------
 function bdoc(b){return{name:enc(b.name),phone:enc(b.phone),service:enc(b.service),serviceCode:enc(b.serviceCode||''),cat:enc(b.cat||''),grp:enc(b.grp||''),price:{integerValue:String(b.price)},date:enc(b.date),time:enc(b.time),pay:enc('bank'),receipt:enc(b.receipt||''),status:enc(b.status||'new'),created:enc(b.created||new Date().toISOString())}}
 function dec(d){const f=d.fields||{};return{id:d.name.split('/').pop(),name:(f.name||{}).stringValue||'',phone:(f.phone||{}).stringValue||'',service:(f.service||{}).stringValue||'',serviceCode:(f.serviceCode||{}).stringValue||'',cat:(f.cat||{}).stringValue||'',grp:(f.grp||{}).stringValue||'',price:+((f.price||{}).integerValue||0),date:(f.date||{}).stringValue||'',time:(f.time||{}).stringValue||'',pay:(f.pay||{}).stringValue||'',receipt:(f.receipt||{}).stringValue||'',status:(f.status||{}).stringValue||'new',created:(f.created||{}).stringValue||'',worker:(f.worker||{}).stringValue||''}}
@@ -89,9 +94,9 @@ async function staffSignIn(username,password){
  if(!r.ok){saveSess(null);throw new Error('not staff')}
  const d=await r.json();
  return{uid:a.uid,name:(d.fields.name||{}).stringValue||username,role:(d.fields.role||{}).stringValue||'staff'}}
-async function addStaff(username,name,password){
+async function addStaff(username,name,password,role){
  const a=await signUp(staffEmail(username),password);
- const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),role:enc('staff'),username:enc(username)}})});
+ const r=await afetch(BASE+'/bc_staff/'+a.uid+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name),role:enc(role==='admin'?'admin':'staff'),username:enc(username)}})});
  if(!r.ok)throw new Error('staff doc');
  return a.uid}
 async function listStaff(){const r=await afetch(BASE+'/bc_staff?key='+KEY+'&pageSize=200');if(!r.ok)throw new Error('staff list');const j=await r.json();return(j.documents||[]).map(d=>({uid:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',role:(d.fields.role||{}).stringValue||'staff',username:(d.fields.username||{}).stringValue||''}))}
@@ -104,5 +109,5 @@ async function setServices(jsonStr){const r=await afetch(BASE+'/bc_meta/services
 async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(!r.ok)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
 async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
 async function delReview(id){const r=await afetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
-return{list,createMany,setStatus,setWorker,listWorkers,addWorker,delWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
+return{list,createMany,setStatus,setWorker,listWorkers,addWorker,delWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,changePassword,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
 })();

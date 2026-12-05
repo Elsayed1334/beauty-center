@@ -206,7 +206,7 @@ async function usersView(){
  let staff=[];
  try{staff=await FB.listStaff()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
  B.innerHTML=`<div class="card"><h2>👥 حسابات الموظفين</h2>
- <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف: احذف حسابه وأضفه من جديد.</div>
+ <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف آخر: احذف حسابه وأضفه من جديد. لتغيير كلمة مرورك أنت: استخدم النموذج بالأسفل.</div>
  ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':''}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
  <label style="display:block;margin:10px 0 4px;font-weight:700">1) اسم الموظف (يظهر في اللوحة)</label>
@@ -215,7 +215,15 @@ async function usersView(){
  <input type="text" id="nu" placeholder="eman" dir="ltr" style="text-align:right" autocomplete="off">
  <label style="display:block;margin:10px 0 4px;font-weight:700">3) كلمة المرور (6 أحرف أو أكثر)</label>
  <input type="password" id="np" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
- <button class="btn" id="addstaff">إضافة الموظف</button><div id="staffmsg"></div></div>`;
+ <label style="display:block;margin:10px 0 4px;font-weight:700">4) الصلاحية</label>
+ <select id="nrole" style="width:100%"><option value="staff">موظف — يشوف الحجوزات فقط</option><option value="admin">مدير — كل الصلاحيات</option></select>
+ <button class="btn" id="addstaff">إضافة الموظف</button><div id="staffmsg"></div>
+ <h3 style="margin-top:16px">تغيير كلمة مروري</h3>
+ <label style="display:block;margin:10px 0 4px;font-weight:700">كلمة المرور الجديدة (6 أحرف أو أكثر)</label>
+ <input type="password" id="myp1" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
+ <label style="display:block;margin:10px 0 4px;font-weight:700">تأكيد كلمة المرور الجديدة</label>
+ <input type="password" id="myp2" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
+ <button class="btn" id="chpw">تغيير كلمة المرور</button><div id="pwmsg"></div></div>`;
  $('#addstaff').onclick=async()=>{
   const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value;
   const m=$('#staffmsg');
@@ -223,9 +231,19 @@ async function usersView(){
   if(n.length<2){m.innerHTML='<div class="err">حقل 1 — اكتب اسم الموظف</div>';return}
   if(p.length<6){m.innerHTML='<div class="err">حقل 3 — كلمة المرور فارغة أو أقل من 6 أحرف (اكتبها في حقل كلمة المرور وليس حقل الاسم)</div>';return}
   $('#addstaff').disabled=true;
+  const rl=$('#nrole').value;
   try{
-   await FB.addStaff(u,n,p);usersView();
+   await FB.addStaff(u,n,p,rl);usersView();
   }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'اسم المستخدم مستخدم من قبل':'تعذر الحفظ')+'</div>';$('#addstaff').disabled=false}
+ };
+ $('#chpw').onclick=async()=>{
+  const p1=$('#myp1').value,p2=$('#myp2').value,m=$('#pwmsg');
+  if(p1.length<6){m.innerHTML='<div class="err">كلمة المرور الجديدة أقل من 6 أحرف</div>';return}
+  if(p1!==p2){m.innerHTML='<div class="err">كلمتا المرور غير متطابقتين</div>';return}
+  $('#chpw').disabled=true;
+  try{await FB.changePassword(p1);m.innerHTML='<div class="note">تم تغيير كلمة المرور ✓ — استخدمها في الدخول القادم</div>';$('#myp1').value='';$('#myp2').value=''}
+  catch(e){m.innerHTML='<div class="err">تعذر التغيير — سجل خروجك وادخل من جديد ثم حاول</div>'}
+  $('#chpw').disabled=false;
  };
  document.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
   if(!confirm('حذف هذا الموظف؟'))return;
