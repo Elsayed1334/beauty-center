@@ -31,7 +31,7 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <div id="selbar">${selBar()}</div>
-  <button class="btn" id="next" ${st.svcs.length?'':'disabled'}>متابعة — اختاري الموعد (${st.svcs.length||''})</button>`;
+  <button class="btn" id="next" ${st.svcs.length?'':'disabled'}>متابعة — اختاري الموعد</button>`;
   bindReviews();
   $('#q').oninput=e=>{st.q=e.target.value.trim();$('#cats').innerHTML=cats(st.q);bindSvcs()};
   $('#q').value=st.q;
@@ -179,8 +179,8 @@ function selBar(){if(!st.svcs.length)return'';return`<div class="selbar">${st.sv
 function cats(q){return svcList().map(c=>{const items=c.items.filter(s=>!q||s.n.includes(q));if(!items.length)return'';return`<div class="cat">${!q&&CATIMG[c.cat]?`<img class="catimg" src="${CATIMG[c.cat]}" alt="${c.cat}">`:''}<h3>${c.cat}</h3>${items.map(s=>{const i=svcList().flatMap(x=>x.items).indexOf(s);return`<div class="svc ${st.svcs.includes(s)?'sel':''}" data-i="${i}"><span class="nm">${esc(s.n)}</span><span class="pr">${s.p} ${C.currency}</span></div>`}).join('')}</div>`}).join('')}
 function bindSvcs(){const flat=svcList().flatMap(x=>x.items);document.querySelectorAll('.svc').forEach(e=>e.onclick=()=>{
  const s=flat[+e.dataset.i];if(s.cat===undefined)s.cat=catOf(s);
- const i=st.svcs.indexOf(s);if(i>=0){st.svcs.splice(i,1);e.classList.remove('sel')}else{st.svcs.push(s);e.classList.add('sel')}
- $('#next').disabled=!st.svcs.length;$('#next').textContent=`متابعة — اختاري الموعد (${st.svcs.length||''})`;
+ if(st.svcs[0]===s){st.svcs=[];e.classList.remove('sel')}else{st.svcs=[s];document.querySelectorAll('.svc.sel').forEach(x=>x.classList.remove('sel'));e.classList.add('sel')}
+ $('#next').disabled=!st.svcs.length;$('#next').textContent='متابعة — اختاري الموعد';
  $('#selbar').innerHTML=selBar();
 })}
 async function refreshSlots(){const g=$('#slotgrid');if(!g)return;$('#loading').style.display='block';g.innerHTML='';
