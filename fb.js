@@ -59,6 +59,10 @@ async function setStatus(b,status,all){
  if(delta)writes.push({transform:{document:DOCS+'/bc_slots/'+b.date+'_'+b.time.replace(':',''),fieldTransforms:[{fieldPath:'count',increment:{integerValue:String(delta)}}]}});
  const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
  if(!r.ok)throw new Error('update failed')}
+// قائمة العاملات (داخلية — قراءة للموظفين، إدارة للمدير فقط)
+async function listWorkers(){const r=await afetch(BASE+'/bc_workers?key='+KEY+'&pageSize=200');if(!r.ok)throw new Error('workers list');const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||''}))}
+async function addWorker(name){const r=await afetch(BASE+'/bc_workers?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(name)}})});if(!r.ok)throw new Error('add worker')}
+async function delWorker(id){const r=await afetch(BASE+'/bc_workers/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del worker')}
 // تعيين عاملة لحجز (داخلي — لا يظهر للزبونة إطلاقًا)
 async function setWorker(id,worker){
  const w={update:{name:DOCS+'/bc_bookings/'+id,fields:worker?{worker:enc(worker)}:{},updateMask:{fieldPaths:['worker']},currentDocument:{exists:true}}};
@@ -100,5 +104,5 @@ async function setServices(jsonStr){const r=await afetch(BASE+'/bc_meta/services
 async function listReviews(){const r=await fetch(BASE+'/bc_reviews?key='+KEY+'&pageSize=200');if(!r.ok)return[];const j=await r.json();return(j.documents||[]).map(d=>({id:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',rating:+((d.fields.rating||{}).integerValue||0),text:(d.fields.text||{}).stringValue||'',created:(d.fields.created||{}).stringValue||''}))}
 async function addReview(v){const r=await fetch(BASE+'/bc_reviews?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:enc(v.name),rating:{integerValue:String(v.rating)},text:enc(v.text),created:enc(v.created||new Date().toISOString())}})});if(!r.ok)throw new Error('review failed')}
 async function delReview(id){const r=await afetch(BASE+'/bc_reviews/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del review failed')}
-return{list,createMany,setStatus,setWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
+return{list,createMany,setStatus,setWorker,listWorkers,addWorker,delWorker,del,busySlots,custSignUp,custSignIn,staffSignIn,addStaff,listStaff,delStaff,getOffers,setOffers,getServices,setServices,listReviews,addReview,delReview,logout:()=>saveSess(null)};
 })();

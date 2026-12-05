@@ -2,7 +2,7 @@
 const C=window.BC_CONFIG,FB=window.BCFB;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const WORKERS=['ماريا','مريام','إيفلين','فرجينيا','ايمى','ميلدراد'];
+const DEFAULT_WORKERS=['ماريا','مريام','إيفلين','فرجينيا','ايمى','ميلدراد'];
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
 let tab='upcoming',view='bookings';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -45,7 +45,7 @@ async function render(){
  if(!r){pin();return}
  const who=r==='staff'?`<div class="note" style="text-align:left">👤 ${esc(sessionStorage.getItem('bc_staff_name')||'')} (موظف) <button class="mini" id="lout">خروج</button></div>`:`<div class="note" style="text-align:left">👤 المدير <button class="mini" id="lout">خروج</button></div>`;
  const tabs=r==='admin'
-  ?`<button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button><button class="${view==='reviews'?'on':''}" data-v="reviews">التقييمات</button><button class="${view==='users'?'on':''}" data-v="users">المستخدمين</button>`
+  ?`<button class="${view==='bookings'?'on':''}" data-v="bookings">الحجوزات</button><button class="${view==='services'?'on':''}" data-v="services">الخدمات والعروض</button><button class="${view==='reviews'?'on':''}" data-v="reviews">التقييمات</button><button class="${view==='users'?'on':''}" data-v="users">المستخدمين</button><button class="${view==='workers'?'on':''}" data-v="workers">العاملات</button>`
   :`<button class="on" data-v="bookings">الحجوزات</button>`;
  if(r==='staff'&&view!=='bookings')view='bookings';
  $('#app').innerHTML=who+`<div class="tabs">${tabs}</div><div id="body"></div>`;
@@ -54,10 +54,16 @@ async function render(){
  if(view==='services'){servicesView();return}
  if(view==='reviews'){reviewsView();return}
  if(view==='users'){usersView();return}
+ if(view==='workers'){workersView();return}
  $('#body').innerHTML=`<div class="tabs"><button class="${tab==='upcoming'?'on':''}" data-t="upcoming">القادمة</button><button class="${tab==='today'?'on':''}" data-t="today">اليوم</button><button class="${tab==='all'?'on':''}" data-t="all">الكل</button></div><div id="list"><div class="empty">…جاري التحميل</div></div>`;
  document.querySelectorAll('#body .tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
  let all;
  try{all=await FB.list()}catch(e){$('#list').innerHTML='<div class="err">تعذر تحميل الحجوزات — تأكد من الاتصال</div>';return}
+ let workers=null;
+ try{workers=await FB.listWorkers();
+  if(r==='admin'&&!workers.length){for(const w of DEFAULT_WORKERS)await FB.addWorker(w);workers=await FB.listWorkers()}
+ }catch(e){}
+ const wnames=(workers&&workers.length?workers.map(w=>w.name):DEFAULT_WORKERS);
  const today=new Date(),td=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
  all.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  let rows=all;
@@ -74,7 +80,7 @@ async function render(){
   ${rcpt}
   <div class="acts"><a href="tel:+${tel}">اتصال</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">واتساب</a>
   <select class="stsel" data-id="${b.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
-  <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${WORKERS.map(w=>`<option ${b.worker===w?'selected':''}>${w}</option>`).join('')}</select></div></div>`}).join('');
+  <div class="who">👷‍♀️ العاملة: <select class="wsel" data-id="${b.id}"><option value="">— لم تُحدد —</option>${wnames.map(w=>`<option ${b.worker===w?'selected':''}>${esc(w)}</option>`).join('')}</select></div></div>`}).join('');
  document.querySelectorAll('.bk select.stsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const b=all.find(x=>x.id===sel.dataset.id);try{await FB.setStatus(b,sel.value,all)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.bk select.wsel').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;try{await FB.setWorker(sel.dataset.id,sel.value)}catch(e){alert('تعذر التحديث')}render()});
  document.querySelectorAll('.rcptthumb').forEach(img=>img.onclick=()=>{
@@ -155,6 +161,27 @@ async function servicesView(){
   catch(e){$('#svcmsg').innerHTML='<div class="err">تعذر الحفظ</div>'}
   $('#savesvcs').disabled=false;
  };
+}
+async function workersView(){
+ const B=$('#body');
+ B.innerHTML='<div class="empty">…جاري التحميل</div>';
+ let ws=[];
+ try{ws=await FB.listWorkers()}catch(e){B.innerHTML='<div class="err">تعذر التحميل</div>';return}
+ if(!ws.length){for(const w of DEFAULT_WORKERS)await FB.addWorker(w);ws=await FB.listWorkers()}
+ B.innerHTML=`<div class="card"><h2>👷‍♀️ العاملات</h2>
+ <div class="note">هنا تضيف وتحذف أسماء العاملات. الاسم يظهر في لوحة الحجوزات فقط عند تعيينه لحجز — الزبونة لا تراه أبدًا.</div>
+ ${ws.map(w=>`<div class="editrow"><b style="flex:1">${esc(w.name)}</b><button class="mini del" data-w="${esc(w.id)}">حذف</button></div>`).join('')}
+ <div style="display:flex;gap:10px;margin-top:12px"><input id="neww" placeholder="اسم العاملة الجديدة"><button class="mini" id="addw">+ إضافة</button></div>
+ <div id="wmsg"></div></div>`;
+ $('#addw').onclick=async()=>{
+  const n=$('#neww').value.trim();if(n.length<2){$('#wmsg').innerHTML='<div class="err">اكتب اسم العاملة</div>';return}
+  $('#addw').disabled=true;
+  try{await FB.addWorker(n);workersView()}catch(e){$('#wmsg').innerHTML='<div class="err">تعذر الحفظ</div>';$('#addw').disabled=false}
+ };
+ document.querySelectorAll('.del[data-w]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('حذف هذه العاملة؟'))return;
+  b.disabled=true;try{await FB.delWorker(b.dataset.w)}catch(e){alert('تعذر الحذف')}workersView();
+ });
 }
 async function reviewsView(){
  const B=$('#body');
