@@ -78,7 +78,7 @@ async function addWorker(name){const r=await afetch(BASE+'/bc_workers?key='+KEY,
 async function delWorker(id){const r=await afetch(BASE+'/bc_workers/'+id+'?key='+KEY,{method:'DELETE'});if(!r.ok)throw new Error('del worker')}
 // تعيين عاملة لحجز (داخلي — لا يظهر للزبونة إطلاقًا)
 async function setWorker(id,worker){
- const w={update:{name:DOCS+'/bc_bookings/'+id,fields:worker?{worker:enc(worker)}:{},updateMask:{fieldPaths:['worker']},currentDocument:{exists:true}}};
+ const w={update:{name:DOCS+'/bc_bookings/'+id,fields:worker?{worker:enc(worker)}:{}},updateMask:{fieldPaths:['worker']},currentDocument:{exists:true}};
  const r=await afetch(BASE+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[w]})});
  if(!r.ok)throw new Error('worker failed')
 }
