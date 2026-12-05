@@ -256,7 +256,7 @@ async function usersView(){
   if(rl==='worker'&&!wn){m.innerHTML='<div class="err">حقل 5 — اختاري اسم العاملة من القائمة (أضيفيها أولًا من تبويب العاملات)</div>';return}
   try{
    await FB.addStaff(u,n,p,rl,wn);usersView();
-  }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'اسم المستخدم مستخدم من قبل':'تعذر الحفظ')+'</div>';$('#addstaff').disabled=false}
+  }catch(e){m.innerHTML='<div class="err">'+((e.message||'').includes('EMAIL_EXISTS')?'اسم المستخدم مستخدم من قبل':'تعذر الحفظ — '+(e.message||''))+'</div>';$('#addstaff').disabled=false}
  };
  $('#chpw').onclick=async()=>{
   const p1=$('#myp1').value,p2=$('#myp2').value,m=$('#pwmsg');
