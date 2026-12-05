@@ -17,14 +17,13 @@ function role(){return sessionStorage.getItem('bc_role')}
 function pin(){
  $('#app').innerHTML=`<div class="card pinbox"><h2>تسجيل الدخول</h2>
  <div class="tabs3"><button class="${loginTab==='admin'?'on':''}" data-l="admin">المدير</button><button class="${loginTab==='staff'?'on':''}" data-l="staff">الموظفين</button></div>
- ${loginTab==='admin'?`<input type="password" id="pin" placeholder="كلمة مرور المدير" dir="ltr" style="text-align:center;font-size:20px">`
- :`<input type="text" id="sun" placeholder="اسم المستخدم" dir="ltr" style="text-align:right"><input type="password" id="spn" placeholder="كلمة المرور" dir="ltr" style="text-align:center;font-size:20px">`}
+ <input type="text" id="sun" placeholder="اسم المستخدم" dir="ltr" style="text-align:right"><input type="password" id="spn" placeholder="كلمة المرور" dir="ltr" style="text-align:center;font-size:20px">
  <button class="btn" id="go">دخول</button><div id="err"></div></div>`;
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{loginTab=b.dataset.l;pin()});
  $('#go').onclick=async()=>{
-  const id=loginTab==='admin'?'admin@beautycenter.app':$('#sun').value.trim();
-  const pw=loginTab==='admin'?$('#pin').value:$('#spn').value;
-  if(!pw||(loginTab!=='admin'&&!id)){$('#err').innerHTML='<div class="err">اكتب بيانات الدخول</div>';return}
+  const id=$('#sun').value.trim();
+  const pw=$('#spn').value;
+  if(!pw||!id){$('#err').innerHTML='<div class="err">اكتب بيانات الدخول</div>';return}
   $('#err').innerHTML='<div class="note">…جاري التحقق</div>';
   try{
    const me=await FB.staffSignIn(id,pw);
