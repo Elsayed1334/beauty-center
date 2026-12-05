@@ -96,3 +96,7 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
 .starpick{display:flex;gap:4px;margin:8px 0}
 .starpick button{background:none;border:0;font-size:28px;cursor:pointer;color:#e3c9cd;padding:0 2px}
 .starpick button.on{color:#e6a817}
+.socrow{display:flex;gap:10px;margin-top:6px}
+.socbtn{flex:1;text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:12px;font-size:15px}
+.socbtn.snap{background:#fffbe0;color:#7a6a00;border:1.5px solid #efe27a}
+.socbtn.tik{background:#111;color:#fff}

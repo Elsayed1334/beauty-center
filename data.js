@@ -58,6 +58,7 @@ window.BC_CONFIG={
  adminPin:'7758',
  bank:{name:'مؤسسة العبية',account:'118608010542065',iban:'SA6780000118608010542065'},
  ownerWa:'966599376606',
- loc:{lat:27.526136,lng:41.701168,address:'حي برزان، حائل 55428'},               // رمز دخول لوحة الحجوزات — غيّريه
+ loc:{lat:27.526136,lng:41.701168,address:'حي برزان، حائل 55428'},
+ social:{snap:'https://snapchat.com/t/h1lvf7oL',tiktok:'https://www.tiktok.com/@centeralmshan1?_r=1&_t=ZS-9By8LGt5OH0'},               // رمز دخول لوحة الحجوزات — غيّريه
  currency:'ر.س'
 };

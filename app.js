@@ -19,7 +19,7 @@ async function loadServices(){try{const v=await FB.getServices();if(v)st.service
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===1){
-  a.innerHTML=`${offersCard()}${locCard()}${reviewsCard()}
+  a.innerHTML=`${offersCard()}${locCard()}${reviewsCard()}${socialCard()}
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <button class="btn" id="next" ${st.svc?'':'disabled'}>متابعة — اختاري الموعد</button>`;
@@ -85,6 +85,7 @@ function bindReviews(){
   catch(e){m.innerHTML='<div class="err">تعذر الإرسال — حاولي مرة أخرى</div>';send.disabled=false}
  };
 }
+function socialCard(){const s=C.social;if(!s)return'';return`<div class="card soc"><h2>📱 تابعينا</h2><div class="socrow">${s.snap?`<a href="${s.snap}" target="_blank" rel="noopener" class="socbtn snap">👻 سناب شات</a>`:''}${s.tiktok?`<a href="${s.tiktok}" target="_blank" rel="noopener" class="socbtn tik">🎵 تيك توك</a>`:''}</div></div>`}
 function locCard(){const l=C.loc;if(!l)return'';const q=l.lat+','+l.lng;return`<div class="card loc"><h2>📍 موقعنا</h2><div class="note">${esc(l.address)}</div><iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=${q}&hl=ar&z=15&output=embed"></iframe><a class="mini" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">افتحي في خرائط جوجل</a></div>`}
 function offersCard(){if(!st.offers.length)return'';return`<div class="card offers"><h2>✨ عروض اليوم</h2>${st.offers.map(o=>`<div class="offer">${esc(o)}</div>`).join('')}</div>`}
 function acctCard(u){
