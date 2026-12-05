@@ -18,7 +18,7 @@ async function loadServices(){try{const v=await FB.getServices();if(v)st.service
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===1){
-  a.innerHTML=`${offersCard()}
+  a.innerHTML=`${offersCard()}${locCard()}
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <button class="btn" id="next" ${st.svc?'':'disabled'}>متابعة — اختاري الموعد</button>`;
@@ -48,11 +48,13 @@ function render(){steps(st.step);const a=$('#app');const u=user();
   const bank=st.pay==='bank'?`<br><b>تحويل بنكي</b> — سيتم تأكيد حجزك بعد مراجعة الإيصال`:'<br>الدفع عند الوصول';
   a.innerHTML=`<div class="card ok"><div class="big">🌸</div><h2>تم استلام حجزك!</h2><div class="ref">${st.ref}</div>
   <p class="sum">الخدمة: <b>${esc(st.svc.n)}</b><br>الموعد: <b>${st.date}</b> الساعة <b>${st.time}</b><br>الاسم: <b>${esc(st.name)}</b><br>السعر: <b>${st.svc.p} ${C.currency}</b>${bank}</p>
-  <p class="note">احتفظي برقم الحجز، وهنتواصل معكِ للتأكيد إن لزم.</p></div>
+  <p class="note">احتفظي برقم الحجز، وهنتواصل معكِ للتأكيد إن لزم.</p>
+  <a class="btn wa" id="wasend" href="${waLink()}" target="_blank" rel="noopener">📲 أرسلي تأكيد الحجز واتساب للصالون</a></div>
   <button class="btn" id="again">حجز موعد آخر</button>`;
   $('#again').onclick=()=>{Object.assign(st,{svc:null,date:null,time:null,step:1,ref:null,receipt:'',pay:'arrival'});render()};
  }
 }
+function locCard(){const l=C.loc;if(!l)return'';const q=l.lat+','+l.lng;return`<div class="card loc"><h2>📍 موقعنا</h2><div class="note">${esc(l.address)}</div><iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=${q}&hl=ar&z=15&output=embed"></iframe><a class="mini" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">افتحي في خرائط جوجل</a></div>`}
 function offersCard(){if(!st.offers.length)return'';return`<div class="card offers"><h2>✨ عروض اليوم</h2>${st.offers.map(o=>`<div class="offer">${esc(o)}</div>`).join('')}</div>`}
 function acctCard(u){
  if(u)return`<div class="card acct"><div class="accttop"><span>👤 مسجلة باسم <b>${esc(u.name)}</b></span><button class="mini" id="logout">خروج</button></div><div class="note">${esc(u.phone)}</div></div>`;
@@ -129,6 +131,9 @@ function bindPay(){
    }catch(err){st.receipt='';$('#rcptprev').innerHTML='<div class="err">تعذرت قراءة الصورة</div>'}};
  }
 }
+function waLink(){const pay=st.pay==='bank'?'تحويل بنكي':'الدفع عند الوصول';
+ const t=`حجز جديد ${st.ref}\nالخدمة: ${st.svc.n}\nالاسم: ${st.name}\nالجوال: ${st.phone}\nالموعد: ${st.date} الساعة ${st.time}\nالدفع: ${pay}`;
+ return'https://wa.me/'+C.ownerWa+'?text='+encodeURIComponent(t)}
 function apkLink(){return window.BC_APK?`<div class="card" style="text-align:center"><b>حمّلي تطبيق بيوتى سنتر</b><br><a class="dl" style="margin-top:8px" href="${window.BC_APK}">⬇ تحميل التطبيق (أندرويد)</a></div>`:''}
 function svcList(){return st.services||S}
 function cats(q){return svcList().map(c=>{const items=c.items.filter(s=>!q||s.n.includes(q));if(!items.length)return'';return`<div class="cat">${!q&&CATIMG[c.cat]?`<img class="catimg" src="${CATIMG[c.cat]}" alt="${c.cat}">`:''}<h3>${c.cat}</h3>${items.map(s=>{const i=svcList().flatMap(x=>x.items).indexOf(s);return`<div class="svc ${st.svc===s?'sel':''}" data-i="${i}"><span class="nm">${esc(s.n)}</span><span class="pr">${s.p} ${C.currency}</span></div>`}).join('')}</div>`}).join('')}
