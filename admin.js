@@ -179,16 +179,19 @@ async function usersView(){
  <div class="note">كل موظف له حساب آمن (اسم مستخدم + كلمة مرور) ويشوف الحجوزات فقط — بدون صلاحيات المدير. لتغيير كلمة مرور موظف: احذف حسابه وأضفه من جديد.</div>
  ${staff.length?staff.map(u=>`<div class="editrow"><b style="flex:1">${esc(u.name)} <span style="color:#a07077">(${esc(u.username||u.uid)})${u.role==='admin'?' — مدير':''}</span></b>${u.role==='admin'?'':`<button class="mini del" data-u="${esc(u.uid)}">حذف</button>`}</div>`).join(''):'<div class="empty">لا يوجد موظفين بعد</div>'}
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
- <input type="text" id="nu" placeholder="اسم المستخدم (إنجليزي أو أرقام)" dir="ltr" style="text-align:right">
- <input type="text" id="nn" placeholder="اسم الموظف">
- <input type="password" id="np" placeholder="كلمة مرور (6 أحرف أو أكثر)" dir="ltr" style="text-align:center">
+ <label style="display:block;margin:10px 0 4px;font-weight:700">1) اسم الموظف (يظهر في اللوحة)</label>
+ <input type="text" id="nn" placeholder="مثال: إيمان" autocomplete="off">
+ <label style="display:block;margin:10px 0 4px;font-weight:700">2) اسم المستخدم للدخول (إنجليزي أو أرقام)</label>
+ <input type="text" id="nu" placeholder="eman" dir="ltr" style="text-align:right" autocomplete="off">
+ <label style="display:block;margin:10px 0 4px;font-weight:700">3) كلمة المرور (6 أحرف أو أكثر)</label>
+ <input type="password" id="np" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
  <button class="btn" id="addstaff">إضافة الموظف</button><div id="staffmsg"></div></div>`;
  $('#addstaff').onclick=async()=>{
   const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value;
   const m=$('#staffmsg');
-  if(!/^[A-Za-z0-9_.-]{2,30}$/.test(u)){m.innerHTML='<div class="err">اسم المستخدم: حروف إنجليزية أو أرقام فقط (2-30)</div>';return}
-  if(n.length<2){m.innerHTML='<div class="err">اكتب اسم الموظف</div>';return}
-  if(p.length<6){m.innerHTML='<div class="err">كلمة المرور 6 أحرف أو أكثر</div>';return}
+  if(!/^[A-Za-z0-9_.-]{2,30}$/.test(u)){m.innerHTML='<div class="err">حقل 2 — اسم المستخدم: حروف إنجليزية أو أرقام فقط (2-30)</div>';return}
+  if(n.length<2){m.innerHTML='<div class="err">حقل 1 — اكتب اسم الموظف</div>';return}
+  if(p.length<6){m.innerHTML='<div class="err">حقل 3 — كلمة المرور فارغة أو أقل من 6 أحرف (اكتبها في حقل كلمة المرور وليس حقل الاسم)</div>';return}
   $('#addstaff').disabled=true;
   try{
    await FB.addStaff(u,n,p);usersView();
