@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
 let tab='upcoming',view='bookings';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-let loginTab='admin';
+let loginTab=new URLSearchParams(location.search).get('role')==='staff'?'staff':'admin';
 function role(){return sessionStorage.getItem('bc_role')}
 function pin(){
  $('#app').innerHTML=`<div class="card pinbox"><h2>تسجيل الدخول</h2>

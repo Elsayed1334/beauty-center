@@ -100,3 +100,12 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
 .socbtn{flex:1;text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:12px;font-size:15px}
 .socbtn.snap{background:#fffbe0;color:#7a6a00;border:1.5px solid #efe27a}
 .socbtn.tik{background:#111;color:#fff}
+
+.entry{text-align:center;padding:30px 16px}
+.entry .big{font-size:52px}
+.entryrow{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.entryrow .mini{padding:9px 18px;text-decoration:none}
+.selbar{background:#f7e0e3;border-radius:12px;padding:10px;margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.selchip{background:#fff;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;color:#8e4a56;border:1px solid #e8b4b8}
+.selbar b{margin-inline-start:auto;color:#8e4a56}
+.svc.sel{background:#f7e0e3;border:1.5px solid #c98a92}
