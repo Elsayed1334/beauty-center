@@ -23,9 +23,10 @@ async function token(){
  const j=await r.json();if(!r.ok){saveSess(null);throw new Error('refresh')}
  const na={uid:j.user_id,idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000-60000};saveSess(na);return na.idToken}
 async function afetch(url,opt){
- opt=opt||{};opt.headers=Object.assign({},opt.headers,{Authorization:'Bearer '+await token()});
+ let t;try{t=await token()}catch(e){saveSess(null);location.reload();throw e}
+ opt=opt||{};opt.headers=Object.assign({},opt.headers,{Authorization:'Bearer '+t});
  let r=await fetch(url,opt);
- if(r.status===401){saveSess(null)}
+ if(r.status===401){saveSess(null);location.reload()}
  return r}
 function staffEmail(u){u=String(u).toLowerCase();return u.includes('@')?u:u+'@staff.beautycenter.app'}
 function normPhone(p){let d=String(p).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='966'+d.slice(1);return d}
