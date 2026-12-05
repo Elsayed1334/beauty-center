@@ -223,8 +223,9 @@ async function usersView(){
  <h3 style="margin-top:16px">إضافة موظف جديد</h3>
  <label style="display:block;margin:10px 0 4px;font-weight:700">1) اسم الموظف (يظهر في اللوحة)</label>
  <input type="text" id="nn" placeholder="مثال: إيمان" autocomplete="off">
- <label style="display:block;margin:10px 0 4px;font-weight:700">2) اسم المستخدم للدخول (إنجليزي أو أرقام)</label>
+ <label style="display:block;margin:10px 0 4px;font-weight:700">2) اسم المستخدم للدخول (حروف إنجليزية أو أرقام، بدون مسافات)</label>
  <input type="text" id="nu" placeholder="eman" dir="ltr" style="text-align:right" autocomplete="off">
+ <div class="note" style="margin:2px 0 0">المسافات والرموز بتتشال تلقائيًا أثناء الكتابة — مثال: Elsayed ibrahim بتتحول لـ elsayedibrahim</div>
  <label style="display:block;margin:10px 0 4px;font-weight:700">3) كلمة المرور (6 أحرف أو أكثر)</label>
  <input type="password" id="np" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
  <label style="display:block;margin:10px 0 4px;font-weight:700">4) الصلاحية</label>
@@ -237,6 +238,7 @@ async function usersView(){
  <label style="display:block;margin:10px 0 4px;font-weight:700">تأكيد كلمة المرور الجديدة</label>
  <input type="password" id="myp2" placeholder="••••••••" dir="ltr" style="text-align:center" autocomplete="new-password">
  <button class="btn" id="chpw">تغيير كلمة المرور</button><div id="pwmsg"></div></div>`;
+ $('#nu').oninput=()=>{const el=$('#nu');const v=el.value.toLowerCase().replace(/[^a-z0-9_.-]/g,'');if(v!==el.value)el.value=v};
  $('#nrole').onchange=async()=>{
   const w=$('#nrole').value==='worker';
   $('#wpick').style.display=w?'block':'none';
@@ -245,7 +247,7 @@ async function usersView(){
  $('#addstaff').onclick=async()=>{
   const u=$('#nu').value.trim(),n=$('#nn').value.trim(),p=$('#np').value;
   const m=$('#staffmsg');
-  if(!/^[A-Za-z0-9_.-]{2,30}$/.test(u)){m.innerHTML='<div class="err">حقل 2 — اسم المستخدم: حروف إنجليزية أو أرقام فقط (2-30)</div>';return}
+  if(!/^[A-Za-z0-9_.-]{2,30}$/.test(u)){m.innerHTML='<div class="err">حقل 2 — اسم المستخدم: حروف إنجليزية أو أرقام فقط، بدون مسافات (من 2 لـ 30 حرف). مثال صحيح: elsayedibrahim</div>';return}
   if(n.length<2){m.innerHTML='<div class="err">حقل 1 — اكتب اسم الموظف</div>';return}
   if(p.length<6){m.innerHTML='<div class="err">حقل 3 — كلمة المرور فارغة أو أقل من 6 أحرف (اكتبها في حقل كلمة المرور وليس حقل الاسم)</div>';return}
   $('#addstaff').disabled=true;
