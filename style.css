@@ -111,3 +111,13 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
 .selchip{background:#fff;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;color:#8e4a56;border:1px solid #e8b4b8}
 .selbar b{margin-inline-start:auto;color:#8e4a56}
 .svc.sel{background:#f7e0e3;border:1.5px solid #c98a92}
+
+/* ---- desktop: use the width instead of a narrow phone column ---- */
+@media (min-width:900px){
+  .wrap{max-width:980px;padding:0 22px 110px}
+  header{padding:44px 24px 34px;border-radius:0 0 40px 40px}
+  header h1{font-size:36px}
+  .card{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;align-items:start}
+  .card>*:not(.cat){grid-column:1/-1}
+  .svc{padding:13px 12px}
+}
