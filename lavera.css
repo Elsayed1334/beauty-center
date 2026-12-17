@@ -1,4 +1,6 @@
 /* لافيرا LAVERA — هوية الصفحة الرئيسية + تلوين شاشات الحجز */
+@font-face{font-family:'Cairo';src:url('fonts/cairo-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Cairo';src:url('fonts/cairo-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Amiri';src:url('fonts/amiri-700-ar.woff2') format('woff2');font-weight:700;font-display:swap}
 
 :root{
