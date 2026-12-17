@@ -1,0 +1,225 @@
+/* لافيرا LAVERA — هوية الصفحة الرئيسية + تلوين شاشات الحجز */
+@font-face{font-family:'Amiri';src:url('fonts/amiri-700-ar.woff2') format('woff2');font-weight:700;font-display:swap}
+
+:root{
+  --lv-plum:#2A0A25;
+  --lv-plum-2:#3B0F35;
+  --lv-plum-3:#4E1140;
+  --lv-gold:#D9B26A;
+  --lv-gold-l:#EBD3A0;
+  --lv-cream:#FBF6F8;
+  --lv-ink:#2A0A25;
+  --lv-muted:#7C6472;
+  --lv-line:rgba(59,15,53,.12);
+  /* تلوين شاشات الحجز القديمة */
+  --rose:#7A1F52;
+  --rose2:#D9B26A;
+  --cream:#FBF6F8;
+  --ink:#2A0A25;
+  --gold:#C9A227;
+}
+
+body.lv{background:var(--lv-cream);color:var(--lv-ink);font-family:'Cairo',Tahoma,sans-serif}
+body.lv h1,body.lv h2,body.lv .lv-brand-txt b,body.lv .lv-tg-main{font-family:'Amiri',serif;font-weight:700}
+
+/* ---------- الهيدر ---------- */
+body.lv .lv-head{
+  position:sticky;top:0;z-index:80;
+  display:flex;align-items:center;gap:16px;
+  background:var(--lv-plum);color:#fff;
+  padding:12px 20px;border-bottom:1px solid rgba(217,178,106,.4);
+  border-radius:0;box-shadow:none;text-align:start;
+}
+body.lv .lv-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+body.lv .lv-brand-ico{width:42px;height:42px;border-radius:11px;border:1px solid rgba(217,178,106,.6);background:#fff;object-fit:cover}
+body.lv .lv-brand-txt{display:flex;flex-direction:column;line-height:1.1}
+body.lv .lv-brand-txt b{font-size:1.35rem;color:var(--lv-gold-l)}
+body.lv .lv-brand-txt i{font-style:normal;font-size:.6rem;letter-spacing:.34em;color:#C9A9BE;margin-top:2px}
+body.lv .lv-nav{display:flex;gap:4px;margin-inline-start:auto}
+body.lv .lv-navlink{color:#EADCE4;font-size:.92rem;font-weight:700;padding:8px 12px;border-radius:999px;text-decoration:none}
+body.lv .lv-navlink:hover{background:rgba(255,255,255,.1);color:#fff}
+body.lv .lv-head-wa{
+  display:inline-flex;align-items:center;gap:8px;background:var(--lv-gold);color:#2A0A25;
+  font-weight:800;font-size:.9rem;padding:9px 16px;border-radius:999px;text-decoration:none;
+  box-shadow:0 8px 20px rgba(217,178,106,.28);
+}
+body.lv .lv-head-wa svg{width:17px;height:17px}
+
+/* ---------- الهيرو ---------- */
+body.lv .lv-hero{
+  position:relative;overflow:hidden;color:#fff;
+  background:
+    radial-gradient(900px 420px at 85% -15%,rgba(217,178,106,.22),transparent 62%),
+    radial-gradient(700px 400px at 5% 115%,rgba(217,178,106,.13),transparent 60%),
+    linear-gradient(165deg,#1E0619 0%,var(--lv-plum) 45%,var(--lv-plum-2) 100%);
+  padding:52px 20px 62px;
+}
+body.lv .lv-hero-wash{
+  position:absolute;inset:0;pointer-events:none;opacity:.18;
+  background-image:radial-gradient(circle at 20% 30%,rgba(217,178,106,.35) 0 1px,transparent 1px),
+                   radial-gradient(circle at 70% 60%,rgba(255,255,255,.3) 0 1px,transparent 1px);
+  background-size:26px 26px,38px 38px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.85),transparent 75%);
+}
+body.lv .lv-hero-grid{
+  position:relative;z-index:2;max-width:1120px;margin:0 auto;
+  display:grid;grid-template-columns:1fr .82fr;gap:48px;align-items:center;
+}
+body.lv .lv-kicker{
+  display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.16em;color:var(--lv-gold-l);
+  border:1px solid rgba(217,178,106,.45);padding:5px 14px;border-radius:999px;margin-bottom:18px;
+}
+body.lv .lv-hero-copy h1{font-size:clamp(2rem,4.2vw,3.3rem);color:#fff;margin-bottom:16px;line-height:1.4}
+body.lv .lv-hero-copy h1 em{font-style:normal;color:var(--lv-gold-l)}
+body.lv .lv-lede{color:#DCCDD6;font-size:1.04rem;max-width:34ch;margin-bottom:24px;line-height:1.9}
+body.lv .lv-hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+body.lv .lv-btn-primary{
+  background:var(--lv-gold);color:#2A0A25;font-weight:800;font-size:1rem;
+  padding:14px 30px;border-radius:999px;text-decoration:none;display:inline-block;
+  box-shadow:0 12px 28px rgba(217,178,106,.3);
+}
+body.lv .lv-btn-ghost{
+  border:1px solid rgba(217,178,106,.55);color:#fff;font-weight:700;font-size:1rem;
+  padding:14px 26px;border-radius:999px;text-decoration:none;display:inline-block;
+}
+body.lv .lv-facts{display:flex;flex-wrap:wrap;gap:16px;list-style:none;font-size:.88rem;color:#C9B4C0}
+body.lv .lv-facts li{position:relative;padding-inline-start:15px}
+body.lv .lv-facts li::before{content:"";position:absolute;inset-inline-start:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--lv-gold)}
+body.lv .lv-hero-plate{
+  background:linear-gradient(180deg,#330B2C,#2A0A25);
+  border:1px solid rgba(217,178,106,.4);border-radius:24px;padding:14px;
+  box-shadow:0 26px 60px rgba(0,0,0,.4);
+}
+body.lv .lv-hero-plate img{border-radius:16px;width:100%}
+body.lv .lv-tagline{padding:16px 8px 6px;text-align:center}
+body.lv .lv-tg-main{font-size:clamp(1.05rem,1.6vw,1.3rem);color:#fff;line-height:1.8;margin-bottom:6px}
+body.lv .lv-tg-sub{font-size:.84rem;font-weight:700;color:var(--lv-gold-l);letter-spacing:.02em}
+
+/* ---------- الأقسام ---------- */
+body.lv .lv-main{max-width:1120px;margin:0 auto;padding:44px 20px 10px}
+body.lv .lv-sec{margin-bottom:52px;scroll-margin-top:78px}
+body.lv .lv-sec-head{max-width:56ch;margin-bottom:22px}
+body.lv .lv-sec-head h2{font-size:clamp(1.6rem,2.7vw,2.1rem);color:var(--lv-plum);margin-bottom:4px}
+body.lv .lv-sec-head p{color:var(--lv-muted);font-size:.98rem}
+
+/* الخدمات */
+body.lv .lv-svc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+body.lv .lv-svc{
+  background:#fff;border:1px solid var(--lv-line);border-radius:18px;overflow:hidden;
+  box-shadow:0 1px 0 rgba(59,15,53,.03);
+}
+body.lv .lv-svc img{width:100%;aspect-ratio:4/3;object-fit:cover}
+body.lv .lv-svc-body{padding:16px 16px 20px;position:relative}
+body.lv .lv-svc-ico{
+  display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;
+  border-radius:12px;background:rgba(217,178,106,.16);font-size:1.05rem;margin-bottom:8px;
+}
+body.lv .lv-svc h3{font-size:1.06rem;color:var(--lv-plum);margin-bottom:4px}
+body.lv .lv-svc p{font-size:.88rem;color:var(--lv-muted);line-height:1.75}
+
+/* ليه لافيرا */
+body.lv .lv-why{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+body.lv .lv-why-item{
+  background:#fff;border:1px solid var(--lv-line);border-radius:18px;padding:22px 20px;
+}
+body.lv .lv-why-item span{font-size:1.4rem;display:block;margin-bottom:8px}
+body.lv .lv-why-item b{display:block;color:var(--lv-plum);font-size:1rem;margin-bottom:4px}
+body.lv .lv-why-item p{font-size:.9rem;color:var(--lv-muted);line-height:1.75}
+
+/* الحجز */
+body.lv .lv-booking{
+  background:#fff;border:1px solid var(--lv-line);border-radius:22px;
+  padding:26px 20px 20px;max-width:680px;margin-inline:auto;
+}
+body.lv .lv-booking .lv-sec-head{margin-bottom:6px}
+body.lv .lv-booking #app{margin-top:8px}
+
+/* الآراء */
+body.lv .lv-revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+body.lv .lv-rev{
+  background:#fff;border:1px solid var(--lv-line);border-radius:18px;padding:20px;
+}
+body.lv .lv-rev-stars{color:var(--lv-gold);letter-spacing:2px;font-size:1rem;margin-bottom:8px}
+body.lv .lv-rev p{font-size:.94rem;color:#4A3340;line-height:1.85;margin-bottom:10px}
+body.lv .lv-rev b{font-size:.86rem;color:var(--lv-plum)}
+body.lv .lv-note{
+  grid-column:1/-1;text-align:center;color:var(--lv-muted);font-size:.95rem;
+  background:#fff;border:1px dashed var(--lv-line);border-radius:18px;padding:26px 16px;
+}
+
+/* تواصل */
+body.lv .lv-contact{
+  background:linear-gradient(160deg,var(--lv-plum),var(--lv-plum-3));
+  color:#fff;border-radius:24px;padding:40px 28px;margin-bottom:40px;
+}
+body.lv .lv-ct-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:start}
+body.lv .lv-kicker-gold{color:var(--lv-gold-l);border-color:rgba(217,178,106,.5)}
+body.lv .lv-contact h2{font-size:clamp(1.5rem,2.6vw,2rem);color:#fff;margin-bottom:8px}
+body.lv .lv-ct-lede{color:#DCCDD6;margin-bottom:20px;max-width:38ch}
+body.lv .lv-btn-wa{
+  display:inline-flex;align-items:center;gap:10px;background:#25D366;color:#08351B;
+  font-weight:800;padding:13px 24px;border-radius:999px;text-decoration:none;
+}
+body.lv .lv-btn-wa svg{width:21px;height:21px}
+body.lv .lv-ct-list{list-style:none;display:grid;gap:2px}
+body.lv .lv-ct-list li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+body.lv .lv-ct-list span{font-size:.88rem;color:#BCA8B4}
+body.lv .lv-ct-list b,body.lv .lv-ct-list a{color:var(--lv-gold-l);font-weight:700;font-size:.95rem;text-decoration:none}
+
+/* الفوتر */
+body.lv .lv-foot{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  max-width:1120px;margin:0 auto;padding:26px 20px calc(92px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--lv-line);
+}
+body.lv .lv-foot-ico{width:44px;height:44px;border-radius:12px}
+body.lv .lv-foot-txt{display:flex;flex-direction:column;line-height:1.35}
+body.lv .lv-foot-txt b{font-family:'Amiri',serif;font-size:1.2rem;color:var(--lv-plum)}
+body.lv .lv-foot-txt small{font-size:.74rem;color:var(--lv-muted);letter-spacing:.06em}
+body.lv .lv-foot-txt em{font-style:normal;font-size:.8rem;color:var(--lv-gold);font-weight:700}
+body.lv .lv-foot-c{margin-inline-start:auto;font-size:.8rem;color:var(--lv-muted)}
+
+/* ---------- تلوين شاشات الحجز ---------- */
+body.lv .card{border-radius:18px;box-shadow:0 2px 16px rgba(59,15,53,.07);border:1px solid rgba(59,15,53,.06)}
+body.lv .card h2{color:#5E1442;font-family:'Cairo',sans-serif}
+body.lv .steps span{background:#F3E7EE;color:#7A1F52}
+body.lv .steps span.on{background:#7A1F52;color:#fff}
+body.lv .btn{background:linear-gradient(135deg,#5E1442,#7A1F52);box-shadow:0 6px 18px rgba(94,20,66,.28);border-radius:14px}
+body.lv .btn.ghost{background:#fff;color:#7A1F52;border:1.5px solid #7A1F52}
+body.lv .chip{border-color:#E3CDD8}
+body.lv .chip.on{background:#7A1F52;border-color:#7A1F52;color:#fff}
+body.lv .cat>h3{background:#F6ECF1;color:#5E1442}
+body.lv .svc .pr{color:#7A1F52}
+body.lv .svc.sel{background:#F7E8EF;outline-color:#7A1F52}
+body.lv .pay div.on{border-color:#7A1F52;background:#F7E8EF}
+body.lv .ok .ref{background:#F6ECF1;color:#5E1442}
+body.lv .search,input[type=text],input[type=tel],input[type=password]{border-color:#E3CDD8}
+body.lv input:focus{outline-color:#D9B26A;border-color:#7A1F52}
+body.lv .note{color:#7C6472}
+
+/* ---------- موبايل ---------- */
+@media (max-width:940px){
+  body.lv .lv-hero-grid{grid-template-columns:1fr;gap:28px}
+  body.lv .lv-hero-plate{order:-1;max-width:340px;margin-inline:auto}
+  body.lv .lv-lede{max-width:none}
+  body.lv .lv-svc-grid{grid-template-columns:1fr 1fr}
+  body.lv .lv-why{grid-template-columns:1fr}
+  body.lv .lv-revs{grid-template-columns:1fr}
+  body.lv .lv-ct-grid{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:720px){
+  body.lv .lv-head{padding:10px 14px;flex-wrap:wrap;gap:10px}
+  body.lv .lv-nav{order:3;width:100%;margin-inline-start:0;overflow-x:auto;padding-bottom:2px}
+  body.lv .lv-navlink{padding:7px 10px;font-size:.86rem;white-space:nowrap}
+  body.lv .lv-head-wa{margin-inline-start:auto;padding:8px 13px;font-size:.84rem}
+  body.lv .lv-head-wa span{display:none}
+  body.lv .lv-hero{padding:32px 14px 40px}
+  body.lv .lv-hero-plate{max-width:310px;padding:12px}
+  body.lv .lv-main{padding:30px 14px 6px}
+  body.lv .lv-sec{margin-bottom:38px}
+  body.lv .lv-svc-grid{grid-template-columns:1fr}
+  body.lv .lv-booking{padding:20px 14px 16px;border-radius:18px}
+  body.lv .lv-contact{padding:30px 18px;border-radius:18px}
+  body.lv .lv-foot{padding:22px 14px calc(88px + env(safe-area-inset-bottom))}
+  body.lv .lv-foot-c{margin-inline-start:0;width:100%}
+}

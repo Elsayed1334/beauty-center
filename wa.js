@@ -1,7 +1,7 @@
-/* واتساب بيوتي سنتر — الرقم والرسالة في مكان واحد، عدّل هنا بس */
+/* واتساب لافيرا — الرقم والرسالة في مكان واحد، عدّل هنا بس */
 window.WA_CONFIG = {
   number: '966509384995',
-  message: 'السلام عليكم، شفت موقع بيوتي سنتر وعايز أعرف التفاصيل'
+  message: 'السلام عليكم، شفت موقع لافيرا وعايز أعرف التفاصيل'
 };
 (function () {
   var CFG = window.WA_CONFIG;
@@ -27,11 +27,20 @@ window.WA_CONFIG = {
     var st = document.createElement('style');
     st.textContent = css;
     document.head.appendChild(st);
+    ['hdWa','heroWa','ctWa'].forEach(function(id){var el=document.getElementById(id);if(el)el.href=waLink;});
     var fab = document.createElement('a');
     fab.id = 'waFab'; fab.href = waLink; fab.target = '_blank'; fab.rel = 'noopener';
-    fab.setAttribute('aria-label', 'تواصل معنا على واتساب');
-    fab.innerHTML = ICON + '<span>كلّمنا على واتساب</span>';
+    fab.setAttribute('aria-label', 'تواصلي معنا على واتساب');
+    fab.innerHTML = ICON + '<span>كلّمينا على واتساب</span>';
     document.body.appendChild(fab);
+    /* الزرار والبانر على صفحة الزباين بس — يختفوا على شاشة دخول الموظفين/المدير */
+    var app = document.getElementById('app');
+    function syncStaffView() {
+      var staff = !!(app && app.querySelector('#dologin, #lpn, #lph'));
+      document.body.classList.toggle('staff-view', staff);
+    }
+    if (app && window.MutationObserver) { new MutationObserver(syncStaffView).observe(app, { childList: true, subtree: true }); }
+    syncStaffView();
     var seen = false;
     try { seen = localStorage.getItem('wa_promo_seen') === '1'; } catch (e) {}
     if (seen) return;
@@ -39,9 +48,9 @@ window.WA_CONFIG = {
     sheet.id = 'waSheet';
     sheet.innerHTML = '<div id="waCard" role="dialog" aria-modal="true" aria-labelledby="waH">'
       + '<button id="waX" aria-label="إغلاق">×</button>'
-      + '<h3 id="waH">جرّب الخدمة، ولو عجبك كلّمنا</h3>'
-      + '<p>لو حابب تعرف تفاصيل أكتر أو تحجز، ابعتلنا على واتساب وهنرد عليك بنفسنا.</p>'
-      + '<a id="waGo" href="' + waLink + '" target="_blank" rel="noopener">' + ICON + ' <span>كلّمنا على واتساب</span></a>'
+      + '<h3 id="waH">جرّبي الخدمة، ولو عجبتك كلّمينا</h3>'
+      + '<p>لو حابة تعرفي أسعار الخدمات أو تحجزي موعدك، ابعتيلنا على واتساب وهنرد عليك بنفسنا.</p>'
+      + '<a id="waGo" href="' + waLink + '" target="_blank" rel="noopener">' + ICON + ' <span>كلّمينا على واتساب</span></a>'
       + '<button id="waLater">بعدين</button>'
       + '</div>';
     document.body.appendChild(sheet);

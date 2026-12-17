@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const DEFAULT_WORKERS=['ماريا','مريام','إيفلين','فرجينيا','ايمى','ميلدراد'];
 const ST={new:['جديد','st-new'],confirmed:['مؤكد','st-confirmed'],done:['تمت','st-done'],cancelled:['ملغي','st-cancelled']};
 function rvLink(b){
- const lines=['شكرًا لزيارتك بيوتى سنتر 🌸 يسعدنا جدًا رأيك في خدمتنا اليوم:'];
+ const lines=['شكرًا لزيارتك لافيرا 🌸 يسعدنا جدًا رأيك في خدمتنا اليوم:'];
  if(C.mapsReview)lines.push('⭐ قيّمينا على خرائط جوجل: '+C.mapsReview);
  lines.push('🌐 واتركي تقييمك على موقعنا: '+(C.siteUrl||'https://elsayed1334.github.io/beauty-center/'));
  lines.push('تعليقك يفرحنا ويساعدنا نقدم لك الأفضل دائمًا 💕');

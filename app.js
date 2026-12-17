@@ -22,7 +22,7 @@ async function loadMy(){const u=user();if(!u){st.myb=null;return}try{st.myb=awai
 function readReceipt(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=700,sc=Math.min(1,mx/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',0.7))};img.onerror=()=>rej(new Error('img'));img.src=r.result};r.onerror=()=>rej(new Error('read'));r.readAsDataURL(file)})}
 function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===0){
-  a.innerHTML=`<div class="card entry"><div class="big">🌸</div><h2>أهلاً بكِ في بيوتى سنتر</h2>
+  a.innerHTML=`<div class="card entry"><div class="big">🌸</div><h2>أهلاً بكِ في لافيرا</h2>
   <button class="btn" id="book" style="font-size:21px;padding:18px">احجزي موعدك</button>
   <div class="entryrow"><a class="mini" href="admin.html?role=staff">دخول الموظفين</a><a class="mini" href="admin.html?role=admin">دخول المدير</a></div></div>`;
   $('#book').onclick=()=>{st.step=1;render()};window.scrollTo(0,0);return;
@@ -211,7 +211,7 @@ function waLink(){const pay='تحويل بنكي';
  const lines=st.svcs.map(s=>'- '+s.n+' ('+s.p+' '+C.currency+')').join('\n');
  const t=`حجز جديد ${st.ref}\nالخدمات:\n${lines}\nالإجمالي: ${total()} ${C.currency}\nالاسم: ${st.name}\nالجوال: ${st.phone}\nالموعد: ${st.date} الساعة ${st.time}\nالدفع: ${pay}`;
  return'https://wa.me/'+C.ownerWa+'?text='+encodeURIComponent(t)}
-function apkLink(){return window.BC_APK?`<div class="card" style="text-align:center"><b>حمّلي تطبيق بيوتى سنتر</b><br><a class="dl" style="margin-top:8px" href="${window.BC_APK}">⬇ تحميل التطبيق (أندرويد)</a></div>`:''}
+function apkLink(){return window.BC_APK?`<div class="card" style="text-align:center"><b>حمّلي تطبيق لافيرا</b><br><a class="dl" style="margin-top:8px" href="${window.BC_APK}">⬇ تحميل التطبيق (أندرويد)</a></div>`:''}
 function svcList(){return st.services||S}
 function selBar(){if(!st.svcs.length)return'';return`<div class="selbar">${st.svcs.map(s=>`<span class="selchip">${esc(s.n)}</span>`).join('')}<b>الإجمالي: ${total()} ${C.currency}</b></div>`}
 function cats(q){return svcList().map(c=>{const items=c.items.filter(s=>!q||s.n.includes(q));if(!items.length)return'';return`<div class="cat">${!q&&CATIMG[c.cat]?`<img class="catimg" src="${CATIMG[c.cat]}" alt="${c.cat}">`:''}<h3>${c.cat}</h3>${items.map(s=>{const i=svcList().flatMap(x=>x.items).indexOf(s);return`<div class="svc ${st.svcs.includes(s)?'sel':''}" data-i="${i}"><span class="nm">${esc(s.n)}</span><span class="pr">${s.p} ${C.currency}</span></div>`}).join('')}</div>`}).join('')}

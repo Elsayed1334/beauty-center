@@ -1,4 +1,13 @@
-const C='beauty-v25',F=['./','index.html','admin.html','style.css','app.js','admin.js','data.js','fb.js','wa.js?v=1','manifest.json','icon-192.png','icon-512.png','img/massage.jpg','img/loofah.jpg','img/fitness.jpg','img/hammam.jpg','img/beauty.jpg'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{if(e.request.url.includes('firestore.googleapis.com')||e.request.url.includes('identitytoolkit.googleapis.com')||e.request.url.includes('securetoken.googleapis.com')||e.request.url.includes('fonts.g')){e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+const C='lavera-v1',F=['./','index.html','admin.html','style.css?v=25','lavera.css?v=1','app.js?v=25','admin.js?v=25','data.js?v=25','fb.js?v=25','wa.js?v=3','manifest.json','img/icon-192.png','img/icon-512.png','img/favicon.png','img/apple-touch-icon.png','img/logo.png','img/og.png','fonts/amiri-700-ar.woff2','img/massage.jpg','img/loofah.jpg','img/fitness.jpg','img/hammam.jpg','img/beauty.jpg'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  const u=new URL(e.request.url); if(u.origin!==location.origin)return;
+  if(e.request.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('/')){
+    e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(C).then(ca=>ca.put(e.request,c)).catch(()=>{})}return r})
+      .catch(()=>caches.match(e.request,{ignoreSearch:true}).then(h=>h||caches.match('./index.html'))));
+    return;
+  }
+  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(h=>h||fetch(e.request)));
+});
