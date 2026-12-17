@@ -24,11 +24,11 @@ function render(){steps(st.step);const a=$('#app');const u=user();
  if(st.step===0){
   a.innerHTML=`<div class="card entry"><div class="big">🌸</div><h2>أهلاً بكِ في لافيرا</h2>
   <button class="btn" id="book" style="font-size:21px;padding:18px">احجزي موعدك</button>
-  <div class="entryrow"><a class="mini" href="admin.html?role=staff">دخول الموظفين</a><a class="mini" href="admin.html?role=admin">دخول المدير</a></div></div>`;
+  </div>`;
   $('#book').onclick=()=>{st.step=1;render()};window.scrollTo(0,0);return;
  }
  if(st.step===1){
-  a.innerHTML=`${offersCard()}${myBkCard(u)}${contactCard()}${locCard()}${reviewsCard()}${socialCard()}
+  a.innerHTML=`${offersCard()}${myBkCard(u)}${contactCard()}
   <div class="card"><h2>اختاري الخدمة</h2>${st.services?'':'<div class="note">…جاري تحديث قائمة الخدمات</div>'}<input class="search" id="q" placeholder="ابحثي عن خدمة… مثل: حمام مغربي"><div id="cats">${cats('')}</div></div>
   ${apkLink()}
   <div id="selbar">${selBar()}</div>
@@ -115,7 +115,7 @@ function bindReviews(){
   catch(e){m.innerHTML='<div class="err">تعذر الإرسال — حاولي مرة أخرى</div>';send.disabled=false}
  };
 }
-function contactCard(){const p=C.contactPhone;if(!p)return'';return`<div class="card soc"><h2>📞 للاستفسار تواصلي معنا</h2><div class="socrow"><a href="tel:+${p}" class="socbtn call">📞 اتصال</a><a href="https://wa.me/${p}" target="_blank" rel="noopener" class="socbtn wa2">💬 واتساب</a></div></div>`}
+function contactCard(){const p=C.contactPhone;if(!p)return'';return`<div class="card soc"><h2>للتواصل معنا</h2><div class="socrow"><a href="https://wa.me/${p}" target="_blank" rel="noopener" class="socbtn wa2">واتساب</a></div></div>`}
 function myBkCard(u){
  if(!u)return'';
  const tday=fmtDate(new Date());

@@ -41,7 +41,6 @@
     <a class="lv-navlink" href="./">الرئيسية</a>
     <a class="lv-navlink" href="#services">الخدمات</a>
     <a class="lv-navlink" href="#booking">الحجز</a>
-    <a class="lv-navlink" href="#reviews">آراء</a>
     <a class="lv-navlink" href="#contact">تواصل</a>
   </nav>
   <a class="lv-head-wa" id="hdWa" href="https://wa.me/966509384995" target="_blank" rel="noopener">
@@ -141,15 +140,6 @@
     <div id="app"></div>
   </section>
 
-  <!-- ===== آراء ===== -->
-  <section id="reviews" class="lv-sec">
-    <div class="lv-sec-head">
-      <h2>آراء عميلاتنا</h2>
-      <p>تقييمات حقيقية من زبونات حجزوا عندنا.</p>
-    </div>
-    <div id="lvReviews" class="lv-revs"><div class="lv-note">جاري تحميل التقييمات…</div></div>
-  </section>
-
   <!-- ===== تواصل ===== -->
   <section id="contact" class="lv-contact">
     <div class="lv-ct-grid">
@@ -162,12 +152,6 @@
           كلّمينا على واتساب
         </a>
       </div>
-      <ul class="lv-ct-list">
-        <li><span>الموقع</span><b>حي برزان، حائل</b></li>
-        <li><span>ساعات العمل</span><b>١٠:٠٠ ص — ١٠:٠٠ م</b></li>
-        <li><span>سناب شات</span><a id="snapLink" href="#" target="_blank" rel="noopener">لافيرا على سناب</a></li>
-        <li><span>تيك توك</span><a id="tikLink" href="#" target="_blank" rel="noopener">لافيرا على تيك توك</a></li>
-      </ul>
     </div>
   </section>
 </main>
@@ -185,37 +169,7 @@
 <script src="data.js?v=25"></script>
 <script src="fb.js?v=25"></script>
 <script>window.BC_APK="https://github.com/Elsayed1334/beauty-center/releases/latest/download/beauty-center.apk"</script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=27"></script>
 <script src="wa.js?v=4" defer></script>
-<script>
-/* روابط التواصل من إعدادات الصالون + آراء حقيقية من السيرفر */
-(function(){
-  function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded',fn); }
-  ready(function(){
-    var C=window.BC_CONFIG||{};
-    if(C.social){
-      var s=document.getElementById('snapLink'); if(s&&C.social.snap) s.href=C.social.snap;
-      var t=document.getElementById('tikLink'); if(t&&C.social.tiktok) t.href=C.social.tiktok;
-    }
-    var box=document.getElementById('lvReviews');
-    function esc(s){return String(s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
-    function paint(list){
-      list=(list||[]).slice(0,3);
-      if(!list.length){ box.innerHTML='<div class="lv-note">كوني أول من يقيّمنا 🌸 — بعد زيارتك ابعتيلنا رأيك على واتساب.</div>'; return; }
-      box.innerHTML=list.map(function(r){
-        var n=Math.max(0,Math.min(5,Math.round(r.rating||0)));
-        return '<div class="lv-rev"><div class="lv-rev-stars">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</div>'+
-               '<p>'+esc(r.text||'')+'</p><b>'+esc(r.name||'زبونة')+'</b></div>';
-      }).join('');
-    }
-    var tries=0;
-    (function load(){
-      if(window.FB&&FB.listReviews){
-        FB.listReviews().then(paint).catch(function(){paint([])});
-      } else if(tries++<40){ setTimeout(load,250); } else { paint([]); }
-    })();
-  });
-})();
-</script>
 </body>
 </html>
