@@ -121,3 +121,12 @@ textarea{width:100%;border:1.5px solid #e8b4b8;border-radius:12px;padding:10px;f
   .card>*:not(.cat){grid-column:1/-1}
   .svc{padding:13px 12px}
 }
+
+/* ================= THEME v2 — سلامة العرض واللمس (طبقة آمنة) ================= */
+html{overflow-x:clip}
+body{overflow-x:clip;max-width:100%}
+img,video,iframe{max-width:100%}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media (max-width:640px){
+  button,[role="button"],.btn,.chip,.tab,.more{min-height:44px}
+}
